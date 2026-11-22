@@ -21,7 +21,17 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.WinUI.Controls.Segmented" Version="8.3.260402-preview2" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.0" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" />
+    <!-- 只引 WinUI 真正用到的子包，不引 Microsoft.WindowsAppSDK 整包。
+         整包会顺着 AI / ML / Search / Widgets 四个子包带进 57.8 MB 用不上的原生件
+         （onnxruntime 22 MB、DirectML 17.8 MB、Microsoft.Windows.Search 4 MB 等，
+         代码里零引用）。实测替换后 AOT 发布正常：注册清单 942 个 activatableClass、
+         32 个 file 条目，均不指向被去掉的 DLL；build-aot.bat 发布体积 163.1 MB → 105.3 MB。 -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.Base" Version="2.6.5" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.6.5" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.6.5" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.6.5" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.DWrite" Version="2.6.5" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.6.5" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4654" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.10" />
