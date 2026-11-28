@@ -350,10 +350,11 @@ public partial class TrainerViewModel : ObservableObject
         }
 
         var oldPath = trainer.LocalPath;
+        var oldName = trainer.GameName;
         IsBusy = true;
         try
         {
-            StatusText = $"正在检查更新 {trainer.GameName}…";
+            StatusText = $"正在获取 {trainer.GameName}…";
             var page = trainer.PageUrl;
             if (string.IsNullOrEmpty(page))
             {
@@ -372,14 +373,9 @@ public partial class TrainerViewModel : ObservableObject
                 return;
             }
 
-            if (TrainerNames.IsSame(Path.GetFileName(oldPath), latest.Value.FileName))
-            {
-                StatusText = $"已是最新：{trainer.GameName}";
-                _ = RevertStatusLaterAsync();
-                (App.MainWindow as MainWindow)?.Notify("已是最新", trainer.GameName);
-                return;
-            }
-
+            // 更新 = 直接重下最新附件，不做版本比对：
+            // 站点用「同版本号 + Updated.日期」重发，按名字比会把重发版当成同一份（会永远报"已是最新"）；
+            // 按日期比又要多解析一列。重下一份 1MB 的包，比任何比对都省事且不会漏。
             var progress = MakeProgress("正在更新", trainer.GameName);
             var (path, _) = await _downloads.DownloadAsync(latest.Value.Url, latest.Value.FileName, page, progress);
 
@@ -390,12 +386,23 @@ public partial class TrainerViewModel : ObservableObject
                 return;
             }
 
-            _downloads.CommitUpdate(oldPath, path, Path.GetFileName(path), page, latest.Value.Url);
+            var newName = Path.GetFileName(path);
+            _downloads.CommitUpdate(oldPath, path, newName, page, latest.Value.Url);
+
+            // 文件名可能变（附件标题带新的 Updated 日期）→ 把指向旧名的绑定改指新名。
+            // 绑定按名称查索引，名称不同旧名就查不到路径了。
+            if (!string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase))
+            {
+                var moved = Bindings.Where(b => TrainerNames.IsSame(b.TrainerName, oldName)).ToList();
+                foreach (var b in moved) b.TrainerName = newName;
+                if (moved.Count > 0) SaveBindings();
+            }
+
             RefreshLocalTrainers();
             ReloadBindings();              // 名称→路径 的解析结果可能变了，列表跟着刷新
-            StatusText = $"已更新：{trainer.GameName} → {Path.GetFileName(path)}";
+            StatusText = $"已更新：{newName}";
             _ = RevertStatusLaterAsync();
-            ToastService.ShowSuccess("更新完成", Path.GetFileName(path));
+            ToastService.ShowSuccess("更新完成", newName);
         }
         finally
         {

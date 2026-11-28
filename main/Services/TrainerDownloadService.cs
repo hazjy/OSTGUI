@@ -229,7 +229,11 @@ public class TrainerDownloadService
         CancellationToken ct = default)
     {
         Directory.CreateDirectory(Dir);
-        var bare = Path.GetFileNameWithoutExtension(fileName);      // 附件标题没有扩展名，先按无扩展名处理
+        // 附件标题本身没有扩展名，只剥真正的 .exe/.zip；用 GetFileNameWithoutExtension 会把
+        // "…Updated.2026.11.26-FLiNG" 的尾巴当扩展名砍掉（TrainerNames.Key 里有同一教训）
+        var bare = fileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? fileName[..^4]
+                 : fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? fileName[..^4]
+                 : fileName;
         var temp = Path.Combine(Dir, bare + ".part");
         long read = 0;
 

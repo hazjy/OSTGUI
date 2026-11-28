@@ -18,4 +18,7 @@
   - 单实例靠 `Global\OSTGUI_TrainerMonitor` 互斥体；pid 写 `%LOCALAPPDATA%\OSTGUI\trainers\monitor.pid`，GUI 关闭开关时据此主动结束它。
   - 下载完**不自动执行**：只有用户点「启动」或（绑定启用 + 监控开启）时才运行。
 - **实测**：`--trainer-monitor` 手动跑过：无绑定时自退 `exit 0`，日志有"没有启用的绑定，退出"。
+- **「更新」= 直接重下**（2026-11-28 改）：取详情页第一条附件重下覆盖，**不做版本比对**。站点用「同版本号 + `Updated.日期`」重发（如 `…Plus.15.Trainer.Updated.2026.11.26-FLiNG` 与 `…Plus.15.Trainer-FLiNG` 只差这段），按名字比会把重发版判成同一份而永远报「已是最新」；按日期比要多解析一列。重下一份约 1 MB 的包比任何比对都省事。
+- **更新后要连着改的**：附件标题带新日期 → 文件名变 → 索引换新路径（`CommitUpdate`）、**绑定按名称改指新名**。绑定记的是名称，名称不变就无需改写。
+- **附件落盘名只剥 `.exe` / `.zip`**，不要用 `Path.GetFileNameWithoutExtension`：标题一堆点，那函数会把 `…2026.11.26-FLiNG` 砍成 `…2026.11`（同 `TrainerNames.Key` 的教训）。
 - **未做（有意）**：封面图、自动按键（FSL 的 AutoKeys）、解析修改器 exe 取功能列表、多源（只 FLiNG）、开机自启 / 服务安装。
