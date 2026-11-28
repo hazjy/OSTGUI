@@ -105,8 +105,7 @@ public partial class MainViewModel : ObservableObject
             steamGameInfoService, steamService);
         SettingsVM = new SettingsViewModel(configService, steamService, _steamDllService, sudamaCache, manifestWatcher, manifestLuaService, App.Services.GetRequiredService<ManifestDownloadService>());
         OnlineVM = new OnlineViewModel(
-            onlineFixService, searchService, gameInfoService, configService,
-            steamService, _steamDllService, luaService);
+            onlineFixService, searchService, gameInfoService, configService);
     }
 
     /// <summary>

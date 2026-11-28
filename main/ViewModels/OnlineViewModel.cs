@@ -13,9 +13,6 @@ public partial class OnlineViewModel : ObservableObject
     private readonly GameSearchService _searchService;
     private readonly SteamGameInfoService _gameInfoService;
     private readonly ConfigService _configService;
-    private readonly SteamService _steamService;
-    private readonly SteamDllService _steamDllService;
-    private readonly LuaConfigService _luaService;
 
     private string _onlineAppId = "";
 
@@ -101,91 +98,6 @@ public partial class OnlineViewModel : ObservableObject
         }
     }
 
-    // ── 启动前置检查（宿主会话 / 文件会话）─────────────────────────────────
-    // 三项：Steam 是否运行 · 内核是否已安装 · 游戏是否已入库。
-    // 只做展示，不拦截启动。
-    // 对外只暴露三个字符串（UI 上每项一块、横排一行，文案 = 名称：就绪 / 名称：错误）——
-    // 不走 ItemsControl + 嵌套类型的绑定：AOT + CsWinRT 下嵌套 record 的成员绑定不可靠
-    // （第一版就是这么写的，界面上直接空白），顶层属性最稳。
-    private string _steamCheckText = "Steam：—";
-    public string SteamCheckText
-    {
-        get => _steamCheckText;
-        private set => SetProperty(ref _steamCheckText, value);
-    }
-
-    private string _kernelCheckText = "内核：—";
-    public string KernelCheckText
-    {
-        get => _kernelCheckText;
-        private set => SetProperty(ref _kernelCheckText, value);
-    }
-
-    private string _libraryCheckText = "入库：—";
-    public string LibraryCheckText
-    {
-        get => _libraryCheckText;
-        private set => SetProperty(ref _libraryCheckText, value);
-    }
-
-    // 入库检查带缓存：按 AppID 记住结果，让定时刷新不必反复读盘（只在首次与换 AppID 时读）。
-    private string _libCheckAppId = "";
-    private bool _libCheckOk;
-
-    // 上一条已应用的结果摘要：只在变化时写日志，免得 2 秒一条刷屏。
-    private string _lastCheckSummary = "";
-
-    // 刷新可能发生在 await 之后（线程池），改属性前统一封送回 UI 线程。
-    private readonly Microsoft.UI.Dispatching.DispatcherQueue? _ui =
-        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
-
-    /// <summary>
-    /// 刷新三项前置检查。调用点：进联机页、切页、点「查询」，以及页面那个 2 秒定时器。
-    /// </summary>
-    public async Task RefreshPrechecksAsync()
-    {
-        bool steamOk = false, kernelOk = false;
-        try { steamOk = _steamService.IsSteamRunning(); } catch { }
-        try { kernelOk = _steamDllService.IsOSTDllInjected(); } catch { }
-
-        var appId = HostGameAppId.Trim();
-        // 入库只对「查询过的那个 AppID」下判断：没查过就显示未查询，免得把半截输入的号码当真
-        if (!_hostGameQueried)
-        {
-            _libCheckAppId = "";
-            _libCheckOk = false;
-        }
-        else if (appId != _libCheckAppId)
-        {
-            _libCheckAppId = appId;
-            _libCheckOk = false;
-            if (appId.Length > 0)
-            {
-                try { _libCheckOk = await _luaService.ContainsAppIdAsync(appId); } catch { }
-            }
-        }
-
-        void Apply()
-        {
-            SteamCheckText = steamOk ? "Steam：就绪" : "Steam：错误";
-            KernelCheckText = kernelOk ? "内核：就绪" : "内核：错误";
-            LibraryCheckText = !_hostGameQueried
-                ? "入库：未查询"
-                : _libCheckOk ? "入库：就绪" : "入库：错误";
-
-            var summary = $"{SteamCheckText} {KernelCheckText} {LibraryCheckText}"
-                          + (appId.Length > 0 ? $"（AppID {appId}）" : "（未填 AppID）");
-            if (summary != _lastCheckSummary)
-            {
-                _lastCheckSummary = summary;
-                LogService.Diag($"前置检查：{summary}");
-            }
-        }
-
-        if (_ui is null || _ui.HasThreadAccess) Apply();
-        else _ui.TryEnqueue(Apply);
-    }
-
     private bool _isRunning;
 
     public bool IsRunning
@@ -228,14 +140,9 @@ public partial class OnlineViewModel : ObservableObject
         get => _hostGameAppId;
         set
         {
-            if (!SetProperty(ref _hostGameAppId, value)) return;
-            // 输入框内容一变，之前的「已查询」就作废 —— 入库状态只对查询过的那个 AppID 才准确
-            _hostGameQueried = false;
+            SetProperty(ref _hostGameAppId, value);
         }
     }
-
-    // 是否已对当前 AppID 点过「查询」并定位成功：入库检查只在查询之后才有意义
-    private bool _hostGameQueried;
 
     private string _hostGameExePath = "";
 
@@ -261,14 +168,9 @@ public partial class OnlineViewModel : ObservableObject
         if (HostGameAppId.Trim().Length == 0) return null;
 
         var exe = _onlineFixService.ResolveGameExe(HostGameAppId.Trim());
-        if (exe is null)
-        {
-            _hostGameQueried = false;
-            return null;
-        }
+        if (exe is null) return null;
 
         HostGameExePath = exe;
-        _hostGameQueried = true;   // 查询成功 → 入库检查从此开始生效
         return exe;
     }
 
@@ -320,18 +222,12 @@ public partial class OnlineViewModel : ObservableObject
         OnlineFixService onlineFixService,
         GameSearchService searchService,
         SteamGameInfoService gameInfoService,
-        ConfigService configService,
-        SteamService steamService,
-        SteamDllService steamDllService,
-        LuaConfigService luaService)
+        ConfigService configService)
     {
         _onlineFixService = onlineFixService;
         _searchService = searchService;
         _gameInfoService = gameInfoService;
         _configService = configService;
-        _steamService = steamService;
-        _steamDllService = steamDllService;
-        _luaService = luaService;
 
         // 直接赋字段：走属性会触发一次无意义落盘
         _otherModeIndex = configService.Config.OnlineOtherMode;

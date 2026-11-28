@@ -73,29 +73,59 @@
                 </StackPanel>
             </Border>
 
-            <!-- 内容块 3：启动前置检查（Steam 运行 / 内核已装 / 已入库）
-                 每项一块、横排一行，文案 = 名称：就绪 / 名称：错误；鼠标悬停有细则。
-                 样式先占位，后续再调。 -->
-            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
-                <Border Width="170" Padding="16" CornerRadius="12"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
-                        ToolTipService.ToolTip="联机需要 Steam 在线并已登录">
-                    <TextBlock Text="{Binding SteamCheckText}" FontSize="14" HorizontalAlignment="Center" />
-                </Border>
-                <Border Width="170" Padding="16" CornerRadius="12"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
-                        ToolTipService.ToolTip="会话身份靠内核生效（dwmapi / xinput1_4 / OpenSteamTool 三件套）">
-                    <TextBlock Text="{Binding KernelCheckText}" FontSize="14" HorizontalAlignment="Center" />
-                </Border>
-                <Border Width="170" Padding="16" CornerRadius="12"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
-                        ToolTipService.ToolTip="该 AppID 须已入库（lua 里有 addappid），宿主会话才能洗白身份">
-                    <TextBlock Text="{Binding LibraryCheckText}" FontSize="14" HorizontalAlignment="Center" />
-                </Border>
-            </StackPanel>
+            <!-- 内容块 3：使用说明（样式同「命令行会话」页那张卡） -->
+            <Border Width="560" Padding="24" CornerRadius="12"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="使用说明" FontSize="20" FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="查看" Click="ViewOtherGuide_Click"
+                            Style="{StaticResource AccentButtonStyle}" />
+                </Grid>
+            </Border>
+
+            <ContentDialog x:Name="OtherGuideDialog"
+                           Title="使用说明"
+                           PrimaryButtonText="好的"
+                           PrimaryButtonStyle="{StaticResource AccentButtonStyle}"
+                           CloseButtonText="退出"
+                           DefaultButton="Primary">
+                <ScrollViewer MaxHeight="460" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="使用方法" FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13"
+                                   Text="把程序目录下的 OnlineHost.exe 在 Steam 里添加为「非 Steam 游戏」（库 → 左下角「添加游戏」→「添加非 Steam 游戏」）。新版 Steam 只给自己拉起的进程树挂叠加层，宿主不经 Steam 启动就拿不到叠加层。" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13"
+                                   Text="没登记也能用：程序回退到直接创建进程，会话身份仍然一致，只是没有叠加层，界面会提示。登记过一次后，升级程序要确认快捷方式仍指向新版 OnlineHost.exe。" />
+
+                        <TextBlock Text="操作步骤" FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13"
+                                   Text="1. 上面选「宿主会话（推荐）」或「文件会话」。" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13"
+                                   Text="2. 「游戏 AppID」填目标游戏，点「查询」定位主程序。" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13"
+                                   Text="3. 「协议AppID」默认 480；对端必须选同一个，否则互相看不到房间。" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13"
+                                   Text="4. 点启动（▶）；结束时点停止（■）。" />
+
+                        <TextBlock Text="生效前提" FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13"
+                                   Text="· Steam 在线并已登录。" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13"
+                                   Text="· 内核三个 DLL 已部署（dwmapi / xinput1_4 / OpenSteamTool），会话身份靠内核改写。" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13"
+                                   Text="· 该 AppID 已入库（lua 里有 addappid），否则宿主会话洗不白身份。" />
+                        <TextBlock TextWrapping="Wrap" FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   Text="「命令行会话」另需先装 Spacewar，见该页的使用说明。" />
+                    </StackPanel>
+                </ScrollViewer>
+            </ContentDialog>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
