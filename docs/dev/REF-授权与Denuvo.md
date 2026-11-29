@@ -6,7 +6,7 @@
 
 ## Denuvo / 授权
 
-- 需 **AppTicket + ETicket 双票**，不可本地伪造；ETicket 由 Steam 实时签发，**30 分钟时效**，仅"需要重新激活"时才校验（设备许可在则不重复验票）。注意：`88500005` 属 Denuvo 的反篡改 / 滥用处罚族（约 2 周），票据过期多表现为 `88500012`；勘误见 `ZSteamTool/docs/dev/REF-内核-Denuvo与授权.md` §授权窗口。
+- 需 **AppTicket + ETicket 双票**，不可本地伪造；ETicket 由 Steam 实时签发，**30 分钟时效**，仅"需要重新激活"时才校验（设备许可在则不重复验票）。注意：`88500005` 属 Denuvo 的反篡改 / 滥用处罚族（约 2 周），票据过期多表现为 `88500012`；勘误见 `ZSteamTool/docs/dev/REF-内核-Denuvo与授权.md` §授权窗口与 eticket 时效。
 - 提取授权存在"本地缓存的过时授权"假象，且无法程序化验证账号正伪（ETicket 请求会被内核拦截）→ 采用导出时弹窗提醒策略。拦截的具体形态：lua 在场时内核按目标 appid 判 `HasDepot`，把该 app 的所有权票 / 加密票换成伪造票或池账号票；**导出仍会 `success=True`，但票不是原生票**。
 - `.ost` 为明文 JSON：AppTicket / ETicket / Source(Steam 用户名) / CreatedAt / ExpiresAt / UseCount / ExporterVersion。
 - 导入写注册表（`HKCU\Software\Valve\Steam\Apps\<appid>` 的 `AppTicket` / `ETicket`；GUI 导入不写 `SteamID`，内核在真许可会话会自动补），本机任意 Steam 账号可用；部分游戏 DLC 也受 D 加密，只带主游戏票时 DLC 可能解锁失败。
