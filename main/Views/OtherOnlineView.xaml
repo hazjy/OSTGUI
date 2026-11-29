@@ -96,8 +96,8 @@
                            CloseButtonText="退出"
                            DefaultButton="Primary">
                 <ScrollViewer MaxHeight="460" VerticalScrollBarVisibility="Auto">
+                    <!-- 标题只有弹窗那一个「使用说明」，正文不再另起标题 -->
                     <StackPanel Spacing="14">
-                        <TextBlock Text="使用方法" FontSize="14" FontWeight="SemiBold" />
                         <TextBlock TextWrapping="Wrap" FontSize="13"
                                    Text="把程序目录下的 OnlineHost.exe 在 Steam 里添加为「非 Steam 游戏」（库 → 左下角「添加游戏」→「添加非 Steam 游戏」）。新版 Steam 只给自己拉起的进程树挂叠加层，宿主不经 Steam 启动就拿不到叠加层。" />
                         <TextBlock TextWrapping="Wrap" FontSize="13"
