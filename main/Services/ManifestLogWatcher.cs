@@ -51,7 +51,6 @@ public class ManifestLogWatcher : IDisposable
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly SteamService _steam;
-    private readonly ConfigService _config;
     private readonly ManifestDownloadService _downloads;
     private readonly ManifestFileService _manifestFile;
     /// <summary>用默认行为的 HttpClient（吃系统代理，与程序其它网络请求一致）</summary>
@@ -85,7 +84,6 @@ public class ManifestLogWatcher : IDisposable
         ManifestDownloadService downloads, ManifestFileService manifestFile)
     {
         _steam = steam;
-        _config = config;
         _downloads = downloads;
         _manifestFile = manifestFile;
 
@@ -99,16 +97,21 @@ public class ManifestLogWatcher : IDisposable
 
     public bool IsRunning => _loop is { IsCompleted: false };
 
-    /// <summary>启动尾随（重复调用无副作用）</summary>
-    public void Start()
+    /// <summary>
+    /// 启动尾随（重复调用无副作用）。
+    /// 启动条件是**至少一家可用的点播清单源**，与入库级联同一个判据（<see cref="ManifestSource.IsUsable"/>）：
+    /// 关掉 MHub、只用 Hubcap 也算数——不要再写"mhub 有没有 key"。
+    /// </summary>
+    /// <returns>是否已处于运行态</returns>
+    public bool Start()
     {
-        if (IsRunning) return;
+        if (IsRunning) return true;
 
-        // 没有清单源密钥时每次投喂都会 401，不如提前说清楚
-        if (string.IsNullOrEmpty(MhubApiKey))
+        // 一家可用的源都没有时每次投喂都注定失败，不如提前说清楚
+        if (!_downloads.HasUsableManifestSource)
         {
-            LogService.Event("清单监听：MHub 未配置 API Key，监听未启动（请在设置页「清单源」中配置）");
-            return;
+            LogService.Event("清单监听：没有可用的清单源，监听未启动（请到设置页「清单源」启用一家并填好密钥）");
+            return false;
         }
 
         LogService.Event(SelfCheck());
@@ -116,6 +119,7 @@ public class ManifestLogWatcher : IDisposable
         _cts = new CancellationTokenSource();
         _loop = Task.Run(() => LoopAsync(_cts.Token));
         LogService.Event("清单监听：已启动");
+        return true;
     }
 
     /// <summary>停止尾随（重复调用无副作用）</summary>
@@ -144,15 +148,6 @@ public class ManifestLogWatcher : IDisposable
             return string.IsNullOrEmpty(steamPath)
                 ? ""
                 : Path.Combine(steamPath, "logs", "content_log.txt");
-        }
-    }
-
-    private string MhubApiKey
-    {
-        get
-        {
-            var source = _config.Config.ManifestSources?.FirstOrDefault(s => s.Id == "mhub");
-            return !string.IsNullOrEmpty(source?.ApiKey) ? source!.ApiKey : _config.Config.ManifestHubApiKey;
         }
     }
 

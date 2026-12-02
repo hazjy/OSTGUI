@@ -478,23 +478,21 @@ public partial class SearchViewModel : ObservableObject
 
             if (DownloadManifest)
             {
-                // 多源级联：MHub（配了 key 时）→ Sudama 兜底，任一成功即完成
-                var mhubKey = _configService.Config.ManifestSources?
-                    .FirstOrDefault(s => s.Id == "mhub")?.ApiKey
-                    ?? _configService.Config.ManifestHubApiKey;
-
-                if (!string.IsNullOrEmpty(mhubKey))
+                // 多源级联：任一可用点播源成功即完成，全失败才退 Sudama 兜底。
+                // 判据用 ManifestSource.IsUsable（与「清单按需投喂」的启动条件同一处），不再只看 MHub 的 key。
+                if (_manifestService.HasUsableManifestSource)
                 {
-                    LogService.Event("使用 ManifestHub 下载清单…");
+                    LogService.Event("使用清单源下载清单…");
                     res = await _manifestService.DownloadFromManifestHubAsync(
                         appId, FixedVersion, AddAllDlc, progress, ct);
                 }
                 else
                 {
+                    LogService.Event("没有可用的清单源，跳过清单下载");
                     res = new AddGameResult();
                 }
 
-                // MHub 失败（含未配 key）时兜底走 Sudama：仅作为密钥源生成 Lua（不下载清单），清单需由清单源获取。
+                // 清单源全失败（或一家可用的都没有）时兜底走 Sudama：仅作为密钥源生成 Lua（不下载清单），清单需由清单源获取。
                 // 被用户取消时不兜底——取消的语义是"停下来"，不是"换个源接着跑"
                 if (!res.Success && !res.Cancelled)
                 {

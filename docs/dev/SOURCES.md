@@ -16,6 +16,7 @@
 ## 入库流程
 
 - 多源级联，任一成功即完成：MHub（配了 key 时优先）→ Hubcap（单份生成兜底）→ Sudama 兜底（只生成 Lua，不下清单）。整包腿当前没有启用源，见 §Ryuu。
+- 「可用」的唯一判据是 `ManifestSource.IsUsable`：已启用 + 已接入 + 按 depot 点播 + 有接口地址 + 需要密钥时已填。级联集合、「清单按需投喂」的启动条件、入库前判空都读它——不要再写「MHub 有没有 key」。
 - 参与级联的源与顺序由 `ManifestSource.IsEnabled` + `Priority` + `PerDepotFetch` 决定；预置源的这些字段以代码为准，见工作区根 `doc/开发经验.md` §三。
 - 落盘前校验内层 magic `0x71F617D0`，返回 HTML 错误页或 zip 外壳的一律丢弃并换下一个源。
 - 最终统一生成完整 Lua（`addappid` + depot key + `addtoken`；勾「固定版本」时预写注释形式 `--setManifestid`），原子写入 `Steam/config/lua/`。MHub 路径另把清单下到 depotcache，Sudama 路径不下。

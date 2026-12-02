@@ -127,12 +127,16 @@
                                        TextWrapping="Wrap" />
                         </StackPanel>
 
-                        <!-- 清单按需投喂：尾随内核 manifest.log，Steam 要一份本地没有的清单就立刻抓一份写进 depotcache -->
+                        <!-- 清单按需投喂：尾随 Steam 的 logs\content_log.txt，要一份本地没有的清单就立刻抓一份写进 depotcache。
+                             启动条件是"至少一家可用的清单源"（与入库级联同一判据），不是"只看 MHub"。 -->
                         <StackPanel Spacing="4">
                             <ToggleSwitch Header="清单按需投喂" OnContent="已开启" OffContent="已关闭"
                                           IsOn="{Binding ManifestFeedEnabled, Mode=TwoWay}" />
-                            <TextBlock Text="开启后实时监听 Steam 的清单请求：要哪份而本地没有，就立刻从下面的源抓一份写进 depotcache。仅在 OSTGUI 运行期间生效。"
+                            <TextBlock Text="开启后实时监听 Steam 的清单请求：要哪份而本地没有，就立刻从下面的源抓一份写进 depotcache。仅在 OSTGUI 运行期间生效。需至少一个已启用且填好密钥的清单源，否则不会启动。"
                                        FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding ManifestFeedStateText}" FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                        TextWrapping="Wrap" />
                         </StackPanel>
 

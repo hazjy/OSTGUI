@@ -250,6 +250,8 @@ public partial class SettingsViewModel : ObservableObject
 
     /// <summary>
     /// 清单监听开关。切换即时启停（不必等保存），持久化由 PropertyChanged → SaveAllToConfig 负责。
+    /// 开关值记录的是**用户意图**：一家可用源都没有时也照开，等填好密钥后由
+    /// <see cref="RefreshManifestFeedState"/> 自动接上，不必让用户再拨一次。
     /// </summary>
     public bool ManifestFeedEnabled
     {
@@ -257,8 +259,63 @@ public partial class SettingsViewModel : ObservableObject
         set
         {
             if (!SetProperty(ref _manifestFeedEnabled, value)) return;
-            if (value) _manifestWatcher.Start();
-            else _manifestWatcher.Stop();
+
+            if (!value)
+            {
+                _manifestWatcher.Stop();
+            }
+            else if (!_manifestWatcher.Start() && !_isLoading)
+            {
+                // 起不来的原因已由 Start 写进日志；开关在界面上仍是开，靠状态行交代
+                Services.ToastService.ShowWarning("清单监听未启动", "没有可用的清单源，请到「清单源」启用一家并填好密钥");
+            }
+
+            RefreshManifestFeedState();
+        }
+    }
+
+    private string _manifestFeedStateText = "未开启";
+
+    /// <summary>清单监听的运行态一句话（与开关本身区分：开关表达意图，这里表达实际结果）。</summary>
+    public string ManifestFeedStateText
+    {
+        get => _manifestFeedStateText;
+        private set => SetProperty(ref _manifestFeedStateText, value);
+    }
+
+    private bool _syncingFeedState;
+
+    /// <summary>
+    /// 重算监听运行态；顺带自愈"开关开着但没跑起来、而此刻已有可用源"（启动时没源、后来填了 key）。
+    /// 会改 <see cref="ManifestFeedStateText"/>，因此用 <see cref="_syncingFeedState"/> 挡住
+    /// PropertyChanged → SaveAllToConfig 的回路。
+    /// </summary>
+    public void RefreshManifestFeedState()
+    {
+        if (_syncingFeedState) return;
+        _syncingFeedState = true;
+        try
+        {
+            if (!ManifestFeedEnabled)
+            {
+                ManifestFeedStateText = "未开启";
+                return;
+            }
+
+            if (!_manifestDownloads.HasUsableManifestSource)
+            {
+                // 源全关掉后继续跑只会每次投喂都失败刷日志；停掉，等有源了再自动接上
+                if (_manifestWatcher.IsRunning) _manifestWatcher.Stop();
+                ManifestFeedStateText = "未启动：没有可用的清单源";
+                return;
+            }
+
+            if (!_manifestWatcher.IsRunning) _manifestWatcher.Start();
+            ManifestFeedStateText = _manifestWatcher.IsRunning ? "已启动" : "未启动";
+        }
+        finally
+        {
+            _syncingFeedState = false;
         }
     }
 
@@ -620,6 +677,8 @@ public partial class SettingsViewModel : ObservableObject
         {
             _isLoading = false;
         }
+
+        RefreshManifestFeedState();
     }
 
     /// <summary>
@@ -844,6 +903,9 @@ public partial class SettingsViewModel : ObservableObject
 
         // 勾选变化 → manifest.lua（内容一致不重写）
         if (!_syncingLua) SyncManifestLua();
+
+        // 源开关 / 密钥改动都可能让监听变得可用（或不再可用），运行态据此重算
+        RefreshManifestFeedState();
     }
 
     /// <summary>

@@ -15,7 +15,7 @@
 ## 2. 模块链路
 
 - **搜索 → 入库**：`SteamGameInfoService` 取 depot / gid / DLC → 清单双写 → `SudamaKeyCache` 补密钥与令牌 → `LuaBuilder` 生成 Lua；点播没拿全的 depot 交内核运行时补；全链可取消，两处原子写不可打断。见 `REF-入库与Lua.md`、`SOURCES.md`。
-- **清单按需投喂**：`ManifestLogWatcher` 尾随 `content_log.txt`，见「取不到请求码」才补一份，串行 1 份/秒。见 `SOURCES.md`。
+- **清单按需投喂**：`ManifestLogWatcher` 尾随 `content_log.txt`，见「取不到请求码」才补一份，串行 1 份/秒。启动条件是至少一家可用点播源（`ManifestSource.IsUsable`，与入库级联同一判据）。见 `SOURCES.md`。
 - **请求码源**：`ManifestLuaService` 把设置页勾选渲染成 `manifest.lua`，内核逐源级联；该文件存在时旁路内核 `[manifest] url`。见 `SOURCES.md`。
 - **固定版本**：GUI 只写注释形式 `--setManifestid(...)`，锁版本在内核 hook；库页锁定模式与「补齐版本配置」见 `REF-清单与版本.md`。
 - **免 Steam 部署 / 免育碧**：Steamless 脱壳 + GSE 铺装 + 一键还原；免育碧走 Goldberg R2（实验性、挂起）。见 `REF-免Steam部署.md`。

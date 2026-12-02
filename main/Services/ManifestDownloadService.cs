@@ -383,10 +383,16 @@ public class ManifestDownloadService
         }
 
         return all
-            .Where(s => s.IsEnabled && ManifestSource.IsImplementedSource(s.Id) && s.PerDepotFetch)
+            .Where(ManifestSource.IsUsable)
             .OrderBy(s => s.Priority)
             .ToList();
     }
+
+    /// <summary>
+    /// 本次运行有没有可用的点播清单源（与级联用的是同一个判据）。
+    /// 「清单按需投喂」的启动条件与入库前的判空都读它——不要各自再写"mhub 有没有 key"。
+    /// </summary>
+    public bool HasUsableManifestSource => GetPerDepotSources().Count > 0;
 
     /// <summary>整包源本次运行被明确拒绝过（401/403/429）就不再打它，免得把额度烧在必然失败的请求上。</summary>
     private bool _wholeAppRejectedThisSession;

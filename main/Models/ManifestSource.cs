@@ -84,6 +84,19 @@ public partial class ManifestSource
     };
 
     /// <summary>
+    /// 这一家此刻能不能真的取到一份清单：已启用 + 已接入 + 按 depot 点播 + 有接口地址 + 需要密钥时已填。
+    /// **唯一判据**——清单下载级联、「清单按需投喂」的启动条件、入库前的判空都读它，
+    /// 不要再各自写"mhub 有没有 key"（2026-12-02 修的就是这个：关掉 MHub 就再也开不了监听）。
+    /// </summary>
+    public static bool IsUsable(ManifestSource? s) =>
+        s is not null
+        && s.IsEnabled
+        && IsImplementedSource(s.Id)
+        && s.PerDepotFetch
+        && !string.IsNullOrWhiteSpace(s.BaseUrl)
+        && (!s.RequiresToken || !string.IsNullOrWhiteSpace(s.ApiKey));
+
+    /// <summary>
     /// 替换 URL 模板中的占位符
     /// </summary>
     public string BuildUrl(string? appId = null, string? depotId = null, string? manifestId = null)
@@ -202,6 +215,35 @@ public partial class ManifestSource
             if (s.WholeAppFetch && !s.BaseUrl.Contains(PlaceholderAppId))
                 return $"整包源「{s.Name}」的地址缺少 {PlaceholderAppId} 占位符";
         }
+
+        // IsUsable：清单级联与「清单按需投喂」的启动条件共用这一条判据。
+        // 它一旦判错，症状是"明明有源却下不了清单 / 监听起不来"，所以每个分支都钉一条断言。
+        var ok = GetPresetSources().First(s => s.Id == "mhub");
+        ok.IsEnabled = true;
+        ok.ApiKey = "K";
+        if (!IsUsable(ok)) return "可用性自检：已启用并填了密钥的 MHub 应判为可用";
+
+        var noKey = GetPresetSources().First(s => s.Id == "mhub");
+        noKey.IsEnabled = true;
+        noKey.ApiKey = "";
+        if (IsUsable(noKey)) return "可用性自检：需要密钥却没填的源应判为不可用";
+
+        noKey.IsEnabled = false;
+        noKey.ApiKey = "K";
+        if (IsUsable(noKey)) return "可用性自检：未启用的源应判为不可用";
+
+        var keyOnly = GetPresetSources().First(s => s.Id == "sudama");
+        keyOnly.IsEnabled = true;
+        if (IsUsable(keyOnly)) return "可用性自检：密钥源（Sudama，不按 depot 点播）应判为不可用";
+
+        var noUrl = GetPresetSources().First(s => s.Id == "hubcap");
+        noUrl.IsEnabled = true;
+        noUrl.ApiKey = "K";
+        noUrl.BaseUrl = "";
+        if (IsUsable(noUrl)) return "可用性自检：没有接口地址的源应判为不可用";
+
+        if (IsUsable(null)) return "可用性自检：null 应判为不可用";
+
         return string.Empty;
     }
 }
