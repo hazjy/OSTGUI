@@ -38,6 +38,6 @@
 | 现成打包产物 | `dbdata.dll` + `upc_r1/r164/r2/r264` | 免编译取件（UPX + NativeAOT，杀软可能误报） | [ServerEmus/Release.Uplay](https://github.com/ServerEmus/Release.Uplay)；Server 端无二进制，需自建 |
 | 多组件栈（UNO 类，未覆盖） | `ubiservices.dll` / `uprofile.dll` / `Storm.dll` | 向 UC 要服务 | 无项目模拟；协议资料见 [UplayDB](https://github.com/UplayDB)、[YoobieRE/ubisoft-demux-node](https://github.com/YoobieRE/ubisoft-demux-node) |
 
-## 归档：免 Steam 部署夹具实测
+## 免 Steam 部署夹具实测
 
 - 夹具两轮（完整产物正常还原；`.bak` 被独占锁定时只该项失败、其余照做、报"还原未完成"）+ 用户真机 Ib 部署 → 还原后正常。
