@@ -8,7 +8,7 @@ namespace OSTGUI.Pages;
 
 public sealed partial class HomePage : Page
 {
-    /// <summary>用户手册：GitHub 上的 docs/guide 索引页（随仓库更新，不在程序内打包）</summary>
+    /// <summary>使用说明：GitHub 上的 docs/guide 索引页（随仓库更新，不在程序内打包）</summary>
     private const string ManualUrl = "https://github.com/hazjy/OSTGUI/blob/main/docs/guide/README.md";
 
     public MainViewModel VM { get; }
@@ -39,12 +39,6 @@ public sealed partial class HomePage : Page
     {
         // 你被骗了 🎵 Never gonna give you up 🎵
         UrlLauncher.Open("https://www.bilibili.com/video/BV1GJ411x7h7");
-    }
-
-    private void SteamPP_Click(Microsoft.UI.Xaml.Documents.Hyperlink sender,
-                               Microsoft.UI.Xaml.Documents.HyperlinkClickEventArgs args)
-    {
-        UrlLauncher.Open("https://steampp.net/");
     }
 
     private void OpenUserManual_Click(Microsoft.UI.Xaml.Documents.Hyperlink sender,

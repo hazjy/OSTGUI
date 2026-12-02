@@ -60,28 +60,18 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- 用户手册入口（指引指向 GitHub 上的 docs/guide）：遇到问题的第一站 -->
+            <!-- 使用说明入口（指向 GitHub 上的 docs/guide）：遇到问题的第一站 -->
             <Border Padding="16"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     CornerRadius="8" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
                 <StackPanel Spacing="8">
                     <TextBlock Text="遇到问题？" FontSize="16" FontWeight="Bold" />
                     <TextBlock TextWrapping="Wrap" FontSize="14">
-                        <Run Text="安装、入库、联机与故障排查的说明见 " />
+                        <Run Text="查看 " />
                         <Hyperlink Click="OpenUserManual_Click"
                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}">
-                            <Run Text="用户手册" />
+                            <Run Text="使用说明" />
                         </Hyperlink>
-                        <Run Text="。" />
-                    </TextBlock>
-                    <TextBlock TextWrapping="Wrap" FontSize="12"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                        <Run Text="入库失败或耗时过长时，可用 " />
-                        <Hyperlink Click="SteamPP_Click"
-                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}">
-                            <Run Text="瓦特工具箱" />
-                        </Hyperlink>
-                        <Run Text=" 加速 Steam。" />
                     </TextBlock>
                 </StackPanel>
             </Border>
