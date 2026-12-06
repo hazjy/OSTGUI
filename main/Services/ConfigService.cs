@@ -107,53 +107,73 @@ public class ConfigService
     }
 
     /// <summary>
-    /// 用默认值补充缺失的字段，并把两个源列表里的"代码事实"覆盖回来。
-    /// 这是**唯一**的"以代码为准"入口（每次启动都跑）：预置源的名称 / 说明 / 接口地址 / UA / 顺序 /
-    /// 能力标记一律来自预置表，配置里只保留用户数据（<c>ApiKey</c> / <c>IsEnabled</c>）。
-    /// ⚠️ 站点一改端点，配置里那条旧 URL 就是死的，而配置又优先于预设 → 光改代码不生效
-    /// （2026-10-27 Ryuu 的查询式端点下线，就是这么让每个 depot 静默 404 的）。
-    /// ⚠️ 给预置源加字段时必须同时加进对应的 <c>ApplyPreset</c>，否则又是"改了代码不生效"。
+    /// 启动时整理配置：补默认值、把已下线的源 id 从名单里摘掉、迁走旧存档。
+    /// 源的**代码事实从不落盘**（见 <see cref="ManifestSource.Compose"/>），所以这里没有"以代码为准覆写配置"
+    /// 那一步——配置里压根没有会被覆写的东西。
     /// </summary>
     internal static void MergeDefaults(AppConfig config, AppConfig defaults)
     {
-        config.ManifestSourceEnabled ??= defaults.ManifestSourceEnabled;
-        config.ManifestSources ??= defaults.ManifestSources;
-        config.RequestCodeSources ??= defaults.RequestCodeSources;
+        MigrateLegacyManifestSources(config);
 
-        var manifestPresets = ManifestSource.GetPresetSources();
-        var droppedManifests = DropNonPreset(config.ManifestSources!, manifestPresets.Select(p => p.Id), s => s.Id);
-        if (droppedManifests.Count > 0)
-            LogService.Event($"清理清单源残留（已下线或自定义）：{string.Join(", ", droppedManifests)}");
-        if (config.ManifestSources!.Count == 0) config.ManifestSources = defaults.ManifestSources;
-        foreach (var src in config.ManifestSources)
+        // 清单源：对不上预置表 Id 的（已下线 / 自定义）直接清掉。
+        config.ManifestSourceStates ??= defaults.ManifestSourceStates;
+        var manifestIds = ManifestSource.GetPresetSources().Select(p => p.Id).ToHashSet();
+        var staleStates = config.ManifestSourceStates.Where(s => !manifestIds.Contains(s.Id)).Select(s => s.Id).ToList();
+        if (staleStates.Count > 0)
         {
-            var preset = manifestPresets.FirstOrDefault(p => p.Id == src.Id);
-            if (preset != null) src.ApplyPreset(preset);
+            LogService.Event($"清理清单源残留（已下线或自定义）：{string.Join(", ", staleStates)}");
+            config.ManifestSourceStates.RemoveAll(s => !manifestIds.Contains(s.Id));
         }
 
-        var codePresets = RequestCodeSource.GetPresetSources();
-        var droppedCodes = DropNonPreset(config.RequestCodeSources!, codePresets.Select(p => p.Id), s => s.Id);
-        if (droppedCodes.Count > 0)
-            LogService.Event($"清理请求码源残留：{string.Join(", ", droppedCodes)}");
-        if (config.RequestCodeSources!.Count == 0) config.RequestCodeSources = defaults.RequestCodeSources;
-        foreach (var src in config.RequestCodeSources)
+        // 请求码源没有可配的东西：源表在代码里，配置只记「关掉了哪几个」。
+        // 已下线的 id 顺手摘掉，免得这份名单越攒越长。
+        config.RequestCodeDisabledSources ??= defaults.RequestCodeDisabledSources;
+        var codeIds = RequestCodeSource.GetPresetSources().Select(p => p.Id).ToHashSet();
+        var staleCodes = config.RequestCodeDisabledSources.Where(id => !codeIds.Contains(id)).ToList();
+        if (staleCodes.Count > 0)
         {
-            var preset = codePresets.FirstOrDefault(p => p.Id == src.Id);
-            if (preset != null) src.ApplyPreset(preset);
+            LogService.Event($"清理请求码源残留：{string.Join(", ", staleCodes)}");
+            config.RequestCodeDisabledSources.RemoveAll(id => !codeIds.Contains(id));
         }
 
-        config.Extensions ??= defaults.Extensions;
         if (config.WindowWidth <= 0) config.WindowWidth = defaults.WindowWidth;
         if (config.WindowHeight <= 0) config.WindowHeight = defaults.WindowHeight;
     }
 
-    /// <summary>丢掉 id 不在预置表里的条目（已下线 / 自定义源），返回被丢掉的 id 列表。</summary>
-    private static List<string> DropNonPreset<T>(List<T> list, IEnumerable<string> presetIds, Func<T, string> idOf)
+    /// <summary>
+    /// 旧版存档（整份 <see cref="ManifestSource"/>）→ <see cref="ManifestSourceState"/>。
+    /// 迁完把 <see cref="AppConfig.ManifestSources"/> 置空，下次保存就不会再写那份旧结构。
+    /// 只在旧键存在且新键为空时迁，避免覆盖已经升级过的配置。
+    /// </summary>
+    private static void MigrateLegacyManifestSources(AppConfig config)
     {
-        var keep = presetIds.ToHashSet();
-        var dropped = list.Where(x => !keep.Contains(idOf(x))).Select(idOf).ToList();
-        if (dropped.Count > 0) list.RemoveAll(x => !keep.Contains(idOf(x)));
-        return dropped;
+        var legacy = config.ManifestSources;
+        config.ManifestSources = null;
+        if (legacy is null || legacy.Count == 0) return;
+        if (config.ManifestSourceStates is { Count: > 0 }) return;
+
+        var migrated = legacy
+            .Where(s => !string.IsNullOrWhiteSpace(s.Id))
+            .Select(s => new ManifestSourceState
+            {
+                Id = s.Id,
+                IsEnabled = s.IsEnabled,
+                ApiKey = s.ApiKey ?? string.Empty,
+                ApiKeyUpdatedAt = StripUpdatedAtPrefix(s.ApiKeyUpdatedAtText),
+            })
+            .ToList();
+
+        if (migrated.Count == 0) return;
+        config.ManifestSourceStates = migrated;
+        LogService.Event($"清单源配置已迁移到新结构（{migrated.Count} 条，含密钥 {migrated.Count(s => s.ApiKey.Length > 0)} 条）");
+    }
+
+    /// <summary>旧存档把时间存成「上次更新：2026-11-28 14:16」，新结构只存时间本身。</summary>
+    private static string StripUpdatedAtPrefix(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var idx = text.IndexOf('：');
+        return idx >= 0 ? text[(idx + 1)..].Trim() : text.Trim();
     }
 
     /// <summary>
@@ -165,53 +185,83 @@ public class ConfigService
     {
         var cfg = new AppConfig
         {
-            ManifestSources =
+            ManifestSourceStates =
             [
-                new ManifestSource
-                {
-                    Id = "mhub", ApiKey = "K", IsEnabled = false,
-                    Name = "旧名字", Description = "旧说明", BaseUrl = "https://dead.example",
-                    Priority = 99, PerDepotFetch = false, RequiresToken = false, ShowKeyUpdatedAt = false,
-                },
-                new ManifestSource { Id = "sac", ApiKey = "legacy", IsEnabled = true },
+                new ManifestSourceState { Id = "mhub", ApiKey = "K", IsEnabled = false, ApiKeyUpdatedAt = "2026-01-02 03:04" },
+                new ManifestSourceState { Id = "sac", ApiKey = "legacy", IsEnabled = true },
             ],
-            RequestCodeSources =
-            [
-                new RequestCodeSource { Id = "manifestdex", IsEnabled = true, UrlTemplate = "https://dead.example/{gid}", UserAgent = "", Priority = 99 },
-                new RequestCodeSource { Id = "gone", UrlTemplate = "https://dead.example/{gid}" },
-            ],
+            // manifestdex 关掉、外加一个已下线的 id
+            RequestCodeDisabledSources = ["manifestdex", "gone"],
         };
 
         MergeDefaults(cfg, AppConfig.GetDefault());
 
-        if (cfg.ManifestSources!.Any(s => s.Id == "sac")) return "清单源自检：已下线的源没有被清掉（sac 仍在）";
-        var mhubCfg = cfg.ManifestSources!.FirstOrDefault(s => s.Id == "mhub")
+        if (cfg.ManifestSourceStates.Any(s => s.Id == "sac")) return "清单源自检：已下线的源没有被清掉（sac 仍在）";
+
+        // 拼装后代码事实必须全部来自预置表，用户三项必须原样带过来
+        var composed = ManifestSource.Compose(cfg.ManifestSourceStates);
+        var mhub = composed.FirstOrDefault(s => s.Id == "mhub")
             ?? throw new InvalidOperationException("清单源自检：预置源 mhub 被误删");
         var mhubPreset = ManifestSource.GetPresetSources().First(p => p.Id == "mhub");
+        if (mhub.Name != mhubPreset.Name) return "清单源自检：Name 没有来自预置表";
+        if (mhub.BaseUrl != mhubPreset.BaseUrl) return "清单源自检：BaseUrl 没有来自预置表";
+        if (mhub.Priority != mhubPreset.Priority) return "清单源自检：Priority 没有来自预置表";
+        if (mhub.PerDepotFetch != mhubPreset.PerDepotFetch) return "清单源自检：PerDepotFetch 没有来自预置表";
+        if (mhub.RequiresToken != mhubPreset.RequiresToken) return "清单源自检：RequiresToken 没有来自预置表";
+        if (mhub.ApiKey != "K") return "清单源自检：用户的 ApiKey 没有带过来";
+        if (mhub.IsEnabled) return "清单源自检：用户的开关状态没有带过来";
+        if (mhub.ApiKeyUpdatedAt != "2026-01-02 03:04") return "清单源自检：用户的密钥时间没有带过来";
 
-        if (mhubCfg.Name != mhubPreset.Name) return "清单源自检：Name 没有以代码为准";
-        if (mhubCfg.BaseUrl != mhubPreset.BaseUrl) return "清单源自检：BaseUrl 没有以代码为准";
-        if (mhubCfg.Priority != mhubPreset.Priority) return "清单源自检：Priority 没有以代码为准";
-        if (mhubCfg.PerDepotFetch != mhubPreset.PerDepotFetch) return "清单源自检：PerDepotFetch 没有以代码为准";
-        if (mhubCfg.RequiresToken != mhubPreset.RequiresToken) return "清单源自检：RequiresToken 没有以代码为准";
-        if (mhubCfg.ApiKey != "K") return "清单源自检：清理时把用户的 ApiKey 弄丢了";
-        if (mhubCfg.IsEnabled) return "清单源自检：用户的开关状态被代码覆盖了";
+        // 没配过的源必须按预置表的默认值出现（新增预置源默认可用，无需写配置）
+        if (!composed.Any(s => s.Id == "hubcap" && s.IsEnabled)) return "清单源自检：未配置的预置源没有以默认值出现";
 
-        if (cfg.RequestCodeSources!.Any(s => s.Id == "gone")) return "请求码源自检：非预置 id 没有被清掉";
-        var dexCfg = cfg.RequestCodeSources.FirstOrDefault(s => s.Id == "manifestdex")
-            ?? throw new InvalidOperationException("请求码源自检：预置源 manifestdex 被误删");
-        var dexPreset = RequestCodeSource.GetPresetSources().First(p => p.Id == "manifestdex");
-        if (dexCfg.UrlTemplate != dexPreset.UrlTemplate) return "请求码源自检：UrlTemplate 没有以代码为准";
-        if (dexCfg.UserAgent != dexPreset.UserAgent) return "请求码源自检：UserAgent 没有以代码为准";
-        if (dexCfg.Priority != dexPreset.Priority) return "请求码源自检：Priority 没有以代码为准";
+        // 配置里只该有用户状态：整份 AppConfig 序列化后不得出现任何代码事实字段名
+        var ctx0 = new AppJsonConfigContext(new System.Text.Json.JsonSerializerOptions());
+        var stateJson = System.Text.Json.JsonSerializer.Serialize(ManifestSource.GetPresetSources()[0].ToState(), ctx0.ManifestSourceState);
+        foreach (var leaked in new[] { "BaseUrl", "Priority", "PerDepotFetch", "WholeAppFetch", "RequiresToken", "ShowKeyUpdatedAt", "Description" })
+            if (stateJson.Contains(leaked)) return $"清单源状态自检：代码事实 {leaked} 又被写进了 config.json";
+        if (!stateJson.Contains("ApiKeyUpdatedAt")) return "清单源状态自检：密钥更新时间没进配置";
 
-        // 派生字段不该写进 config：序列化一遍看有没有它们
-        var ctx = new AppJsonConfigContext(new System.Text.Json.JsonSerializerOptions());
-        var manifestJson = System.Text.Json.JsonSerializer.Serialize(ManifestSource.GetPresetSources()[0], ctx.ManifestSource);
-        foreach (var noise in new[] { "ShowRefreshCacheButton", "ShowApiKeyUpdatedAt" })
-            if (manifestJson.Contains(noise)) return $"序列化自检：派生字段 {noise} 仍会写进 config.json";
-        var codeJson = System.Text.Json.JsonSerializer.Serialize(RequestCodeSource.GetPresetSources()[0], ctx.RequestCodeSource);
-        if (codeJson.Contains("NeedsDepotId")) return "序列化自检：派生字段 NeedsDepotId 仍会写进 config.json";
+        if (cfg.RequestCodeDisabledSources.Contains("gone")) return "请求码源自检：已下线的 id 没有被清掉";
+        if (!cfg.RequestCodeDisabledSources.Contains("manifestdex")) return "请求码源自检：用户的关闭状态被弄丢了";
+
+        // 旧存档迁移：密钥与开关必须完整搬过来，旧键迁完必须清空（否则下次保存又写回去）
+        var legacy = new AppConfig
+        {
+            ManifestSources =
+            [
+                new LegacyManifestSource { Id = "hubcap", IsEnabled = false, ApiKey = "OLDKEY", ApiKeyUpdatedAtText = "上次更新：2026-11-28 14:16" },
+                new LegacyManifestSource { Id = "gone", IsEnabled = true, ApiKey = "x" },
+            ],
+        };
+        MergeDefaults(legacy, AppConfig.GetDefault());
+        if (legacy.ManifestSources is not null) return "迁移自检：旧的 ManifestSources 迁完没有清空";
+        var hubcapState = legacy.ManifestSourceStates.FirstOrDefault(s => s.Id == "hubcap");
+        if (hubcapState is null) return "迁移自检：hubcap 的密钥没有迁过来";
+        if (hubcapState.ApiKey != "OLDKEY") return "迁移自检：迁移时把密钥弄丢了";
+        if (hubcapState.IsEnabled) return "迁移自检：迁移时把开关状态弄丢了";
+        if (hubcapState.ApiKeyUpdatedAt != "2026-11-28 14:16") return "迁移自检：迁移时没有剥掉「上次更新：」前缀";
+        if (legacy.ManifestSourceStates.Any(s => s.Id == "gone")) return "迁移自检：已下线的 id 被迁进了新结构";
+
+        // 已经升级过的配置不该被旧键覆盖
+        var upgraded = new AppConfig
+        {
+            ManifestSourceStates = [new ManifestSourceState { Id = "mhub", ApiKey = "NEWKEY" }],
+            ManifestSources = [new LegacyManifestSource { Id = "mhub", ApiKey = "OLDKEY" }],
+        };
+        MergeDefaults(upgraded, AppConfig.GetDefault());
+        if (upgraded.ManifestSourceStates.First(s => s.Id == "mhub").ApiKey != "NEWKEY")
+            return "迁移自检：已有新结构时被旧存档覆盖了";
+
+        // 已下线的配置字段：删掉属性即可让它们从 config.json 消失，这里钉住防止有人加回来
+        var cfgJson = System.Text.Json.JsonSerializer.Serialize(AppConfig.GetDefault(), ctx0.AppConfig);
+        foreach (var dead in new[]
+        {
+            "SteamPath", "DefaultPage", "DownloadTimeout",
+            "ManifestHubApiKey", "DefaultManifestSource", "ManifestSourceEnabled", "ManifestSources",
+            "Extensions", "RequestCodeSources", "SudamaCacheAgeText",
+        })
+            if (cfgJson.Contains(dead)) return $"序列化自检：已下线的字段 {dead} 又会被写进 config.json";
 
         return string.Empty;
     }

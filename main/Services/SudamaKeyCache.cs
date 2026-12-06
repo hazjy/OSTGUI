@@ -31,7 +31,7 @@ public class SudamaKeyCache
     /// gzip 通道实测 MB/s 级，120 秒余量已远超全量文件所需；
     /// 之前固定 300 秒会让卡死的连接挂满 5 分钟才报错，用户只觉得"慢+失败"。
     /// </summary>
-    private int DownloadTimeoutSeconds => Math.Max(120, _configService.Config.DownloadTimeout);
+    private const int DownloadTimeoutSeconds = 120;
 
     /// <summary>
     /// 创建启用自动解压的下载客户端：

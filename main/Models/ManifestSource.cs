@@ -22,7 +22,6 @@ public partial class ManifestSource
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string BaseUrl { get; set; } = string.Empty;
-    public ManifestSourceType Type { get; set; }
     public bool IsEnabled { get; set; } = true;
     public bool RequiresToken { get; set; }
 
@@ -42,12 +41,11 @@ public partial class ManifestSource
     /// <summary>
     /// Sudama 缓存上次刷新/导入时间文案（仅 Sudama 行显示）
     /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public string SudamaCacheAgeText { get; set; } = "";
 
-    /// <summary>
-    /// 该源 API Key / Token 上次设置时间文案（需 token 的源显示；页面加载时的绑定初始化不触发）
-    /// </summary>
-    public string ApiKeyUpdatedAtText { get; set; } = "";
+    /// <summary>API Key 上次设置时间（yyyy-MM-dd HH:mm）；空 = 从未设置。来自用户状态</summary>
+    public string ApiKeyUpdatedAt { get; set; } = "";
 
     /// <summary>
     /// 「API Key / Token」输入框的占位说明。各家对密钥的依赖不同（MHub 没 key 就不能用），
@@ -61,7 +59,12 @@ public partial class ManifestSource
     };
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool ShowApiKeyUpdatedAt => RequiresToken && ShowKeyUpdatedAt && !string.IsNullOrEmpty(ApiKeyUpdatedAtText);
+    public bool ShowApiKeyUpdatedAt => RequiresToken && ShowKeyUpdatedAt && !string.IsNullOrEmpty(ApiKeyUpdatedAt);
+
+    /// <summary>供界面显示的「上次更新」文案，由 <see cref="ApiKeyUpdatedAt"/> 派生</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ApiKeyUpdatedAtText =>
+        string.IsNullOrEmpty(ApiKeyUpdatedAt) ? "" : "上次更新：" + ApiKeyUpdatedAt;
 
     /// <summary>
     /// 获取该源 API Key / Token 的页面地址（无则返回 null）
@@ -137,22 +140,34 @@ public partial class ManifestSource
     public string ConnectivityText { get; set; } = "未测";
 
     /// <summary>
-    /// 把预置表里的**代码事实**覆盖到配置对象上（名称 / 说明 / 接口地址 / 顺序 / 能力标记）。
-    /// <c>Id</c> / <c>ApiKey</c> / <c>IsEnabled</c> 属于用户数据，不碰。
-    /// 只在 <c>ConfigService.MergeDefaults</c> 里调用——那是唯一的"以代码为准"入口。
+    /// 把代码里的预置表与配置里的用户状态拼成运行时对象列表（按 Priority 升序）。
+    /// 预置表是**唯一**的代码事实来源；<paramref name="states"/> 里对不上 Id 的条目忽略。
     /// </summary>
-    public void ApplyPreset(ManifestSource preset)
+    public static List<ManifestSource> Compose(IEnumerable<ManifestSourceState>? states)
     {
-        Name = preset.Name;
-        Description = preset.Description;
-        BaseUrl = preset.BaseUrl;
-        Priority = preset.Priority;
-        PerDepotFetch = preset.PerDepotFetch;
-        WholeAppFetch = preset.WholeAppFetch;
-        RequiresToken = preset.RequiresToken;
-        ShowKeyUpdatedAt = preset.ShowKeyUpdatedAt;
-        Type = preset.Type;
+        var byId = (states ?? []).GroupBy(s => s.Id).ToDictionary(g => g.Key, g => g.First());
+        var list = new List<ManifestSource>();
+        foreach (var preset in GetPresetSources())
+        {
+            if (byId.TryGetValue(preset.Id, out var st))
+            {
+                preset.IsEnabled = st.IsEnabled;
+                preset.ApiKey = st.ApiKey;
+                preset.ApiKeyUpdatedAt = st.ApiKeyUpdatedAt;
+            }
+            list.Add(preset);
+        }
+        return list.OrderBy(s => s.Priority).ToList();
     }
+
+    /// <summary>运行时对象里属于用户的四项，写回配置用</summary>
+    public ManifestSourceState ToState() => new()
+    {
+        Id = Id,
+        IsEnabled = IsEnabled,
+        ApiKey = ApiKey,
+        ApiKeyUpdatedAt = ApiKeyUpdatedAt,
+    };
 
     /// <summary>
     /// 预置清单源列表
@@ -163,7 +178,7 @@ public partial class ManifestSource
         {
             Id = "mhub", Name = "MHub", Description = "清单源",
             BaseUrl = "https://api.manifesthub2.filegear-sg.me/manifest?apikey={key}&depotid={depotid}&manifestid={manifestid}",
-            Type = ManifestSourceType.MHub, RequiresToken = true, Priority = 1, PerDepotFetch = true
+            RequiresToken = true, Priority = 1, PerDepotFetch = true
         },
         new()
         {
@@ -173,14 +188,14 @@ public partial class ManifestSource
             // key 走 api_key 查询参数即可（也接受 Authorization / X-API-Key 头，模板只需查询参数）。
             Id = "hubcap", Name = "Hubcap", Description = "清单源|单份生成 1500/日",
             BaseUrl = "https://hubcapmanifest.com/api/v1/generate/manifest?depot_id={depotid}&manifest_id={manifestid}&api_key={key}",
-            Type = ManifestSourceType.MHub, RequiresToken = true, Priority = 2, PerDepotFetch = true
+            RequiresToken = true, Priority = 2, PerDepotFetch = true
         },
         new()
         {
             // 密钥源排在清单源之前显示（用户要求）：它不参与清单级联，Priority 只影响列表顺序
             Id = "sudama", Name = "Sudama", Description = "密钥源",
             BaseUrl = "https://api.993499094.xyz/depotkeys.json",
-            Type = ManifestSourceType.KeyOnly, Priority = 0
+            Priority = 0
         },
         // 整包源目前没有启用的：Ryuu 的点播腿被站点移除后只剩整包，而清单侧已有 Hubcap
         // （直接去 Steam 取单份）覆盖，密钥侧有 Sudama，运行时还有请求码兜底，整包收益不足。
@@ -246,15 +261,4 @@ public partial class ManifestSource
 
         return string.Empty;
     }
-}
-
-/// <summary>
-/// 清单源类型。只为阅读配置方便而保留：全项目没有任何分支读它，
-/// 能力判定走显式的 <see cref="ManifestSource.PerDepotFetch"/> 与 <see cref="ManifestSource.RequiresToken"/>。
-/// 自定义源 / opensteamtool 两代早已下线，枚举值不再保留（老配置里的 2/3 会被启动清理按 id 丢掉）。
-/// </summary>
-public enum ManifestSourceType
-{
-    MHub,
-    KeyOnly
 }

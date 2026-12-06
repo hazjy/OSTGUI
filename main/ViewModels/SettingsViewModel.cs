@@ -58,14 +58,6 @@ public partial class SettingsViewModel : ObservableObject
         get => _showVersionChangeNotifications;
         set => SetProperty(ref _showVersionChangeNotifications, value);
     }
-    private string _defaultSource = "auto";
-
-    public string DefaultSource
-    {
-        get => _defaultSource;
-        set => SetProperty(ref _defaultSource, value);
-    }
-
     // === 入库设置 ===
     private bool _defaultAddAllDlc = true;
 
@@ -560,9 +552,9 @@ public partial class SettingsViewModel : ObservableObject
     public void MarkManifestKeyUpdated(ManifestSource source)
     {
         if (!source.RequiresToken) return;
-        var text = "上次更新：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm");
-        if (source.ApiKeyUpdatedAtText == text) return;
-        source.ApiKeyUpdatedAtText = text;
+        var stamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        if (source.ApiKeyUpdatedAt == stamp) return;
+        source.ApiKeyUpdatedAt = stamp;
         var i = VisibleSources.IndexOf(source);
         if (i >= 0) VisibleSources[i] = VisibleSources[i];
     }
@@ -654,7 +646,6 @@ public partial class SettingsViewModel : ObservableObject
         {
             var c = _configService.Config;
             RefreshPaths();
-            DefaultSource = c.DefaultManifestSource;
             DefaultAddAllDlc = c.DefaultAddAllDlc;
             StFixedVersionDefault = c.StFixedVersionDefault;
             NavigationPaneWidthInput = ((int)c.NavigationPaneWidth).ToString();
@@ -682,48 +673,11 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 加载清单源配置；旧版全局字段（GitHub Token / MHub Key）一次性迁移到对应源
+    /// 加载清单源：源表来自代码，配置里只有用户状态，<see cref="ManifestSource.Compose"/> 拼出来。
     /// </summary>
     private void LoadSourcesFromConfig(AppConfig c)
     {
-        var sources = c.ManifestSources;
-        // 已下线 / 自定义源的残留条目不在这一步清理：ConfigService.MergeDefaults 每次启动就按
-        // 预置表清完了，这里再删一遍只会变成"打不打开设置页结果不同"的第二个真相。
-
-        if (sources == null || sources.Count == 0)
-        {
-            sources = ManifestSource.GetPresetSources();
-
-            // 迁移旧全局 ManifestHub Key 到 MHub 源
-            if (!string.IsNullOrEmpty(c.ManifestHubApiKey))
-            {
-                var mh = sources.FirstOrDefault(s => s.Id == "mhub");
-                if (mh != null && string.IsNullOrEmpty(mh.ApiKey))
-                    mh.ApiKey = c.ManifestHubApiKey;
-            }
-
-            // 启用状态
-            foreach (var s in sources)
-            {
-                if (c.ManifestSourceEnabled.TryGetValue(s.Id, out var enabled))
-                    s.IsEnabled = enabled;
-            }
-
-            c.ManifestSources = sources;
-        }
-        else
-        {
-            // 配置已存在：只补齐缺失的预置源。字段同步（名称/URL/顺序/能力标记）已在
-            // ConfigService.MergeDefaults 里做过——启动时一次，不在这里再来一遍。
-            foreach (var preset in ManifestSource.GetPresetSources())
-            {
-                if (sources.All(s => s.Id != preset.Id)) sources.Add(preset);
-            }
-        }
-
-        // 列表顺序 = Priority（Sudama 0 在最上，其后 MHub 1）：
-        // 旧配置里存的是历史序，这里统一排一次，免得"加了新源却排在老源后面"看起来像没生效。
-        sources = sources.OrderBy(s => s.Priority).ToList();
+        var sources = ManifestSource.Compose(c.ManifestSourceStates);
 
         Sources.Clear();
         VisibleSources.Clear();
@@ -741,23 +695,18 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 加载请求码源：补齐缺失的预置源，用户勾选保留。
-    /// URL / UA / 解析方式 / 顺序以代码里的预置表为准——同步已在 <c>ConfigService.MergeDefaults</c>
-    /// 启动时做过，这里不再重复；"已下线的 id 清掉"同理。
+    /// 加载请求码源：源表整个来自代码，配置里只有「关掉了哪几个」，据此把开关态摆上去。
     /// </summary>
     private void LoadRequestCodeSources(AppConfig c)
     {
-        var presets = RequestCodeSource.GetPresetSources();
-        var sources = c.RequestCodeSources ?? new List<RequestCodeSource>();
-
-        foreach (var preset in presets)
-        {
-            if (sources.All(s => s.Id != preset.Id)) sources.Add(preset);
-        }
-        c.RequestCodeSources = sources;
+        var disabled = c.RequestCodeDisabledSources ?? new List<string>();
 
         RequestCodeSources.Clear();
-        foreach (var s in sources.OrderBy(s => s.Priority)) RequestCodeSources.Add(s);
+        foreach (var s in RequestCodeSource.GetPresetSources().OrderBy(s => s.Priority))
+        {
+            s.IsEnabled = !disabled.Contains(s.Id);
+            RequestCodeSources.Add(s);
+        }
     }
 
     /// <summary>
@@ -879,7 +828,6 @@ public partial class SettingsViewModel : ObservableObject
         {
             _configService.Update(c =>
             {
-                c.DefaultManifestSource = DefaultSource;
                 c.DefaultAddAllDlc = DefaultAddAllDlc;
                 c.StFixedVersionDefault = StFixedVersionDefault;
                 c.ThemeMode = ThemeMode;
@@ -889,14 +837,13 @@ public partial class SettingsViewModel : ObservableObject
                 c.LogMaxLines = (int)LogMaxLines;
                 LogService.SetMaxLines((int)LogMaxLines);
 
-                // 保存完整源配置（内置 + 自定义，含 URL 模板与每源 Key）
-                c.ManifestSources = Sources.ToList();
-                foreach (var source in Sources)
-                    c.ManifestSourceEnabled[source.Id] = source.IsEnabled;
+                // 清单源：只落用户状态（开关 / 密钥 / 密钥时间），源表在代码里
+                c.ManifestSourceStates = Sources.Select(s => s.ToState()).ToList();
                 c.ManifestFeedEnabled = ManifestFeedEnabled;
 
-                // 内核请求码源（勾选 + 顺序）→ 下面同步进 manifest.lua
-                c.RequestCodeSources = RequestCodeSources.ToList();
+                // 内核请求码源：只记关掉的（源表在代码里）→ 下面同步进 manifest.lua
+                c.RequestCodeDisabledSources = RequestCodeSources
+                    .Where(s => !s.IsEnabled).Select(s => s.Id).ToList();
             });
         }
         catch (Exception ex) { LogService.Diag($"[SaveAllToConfig] 失败：{ex.Message}"); }

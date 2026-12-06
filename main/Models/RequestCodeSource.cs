@@ -22,9 +22,6 @@ public partial class RequestCodeSource
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>一句话说明，显示在设置页名称后面</summary>
-    public string Description { get; set; } = string.Empty;
-
     /// <summary>URL 模板（见类注释）；由预置表维护，界面不可改——上游端点会变，跟着版本走</summary>
     public string UrlTemplate { get; set; } = string.Empty;
 
@@ -49,20 +46,6 @@ public partial class RequestCodeSource
     public string ConnectivityText { get; set; } = "未测";
 
     /// <summary>
-    /// 把预置表里的**代码事实**覆盖到配置对象上（名称 / 说明 / 接口地址 / UA / 响应形态 / 顺序）。
-    /// <c>Id</c> / <c>IsEnabled</c> 属于用户数据，不碰。只在 <c>ConfigService.MergeDefaults</c> 里调用。
-    /// </summary>
-    public void ApplyPreset(RequestCodeSource preset)
-    {
-        Name = preset.Name;
-        Description = preset.Description;
-        UrlTemplate = preset.UrlTemplate;
-        UserAgent = preset.UserAgent;
-        JsonResponse = preset.JsonResponse;
-        Priority = preset.Priority;
-    }
-
-    /// <summary>
     /// 预置请求码源。顺序即级联顺序，2026-10-06 全部实测可拿 CDN 清单
     /// （481 / 付费 Sifu 2138711 / 4157741 三组真实 depot+gid）。
     /// 前三家同一时刻返回同一个值（同一份码源，只算传输层冗余），20770407 是另一个号池。
@@ -71,26 +54,26 @@ public partial class RequestCodeSource
     {
         new()
         {
-            Id = "20770407", Name = "20770407", Description = "独立号池",
+            Id = "20770407", Name = "20770407",
             UrlTemplate = "https://20770407.xyz/manifest/{depotid}/{gid}",
             Priority = 1
         },
         new()
         {
-            Id = "manifestdex", Name = "ManifestDeX", Description = "需专用 UA",
+            Id = "manifestdex", Name = "ManifestDeX",
             UrlTemplate = "https://manifest.manifestdex.com/{gid}",
             UserAgent = "ManifestDeX/1.0",
             Priority = 2
         },
         new()
         {
-            Id = "wudrm", Name = "wudrm", Description = "与 steamrun 同源",
+            Id = "wudrm", Name = "wudrm",
             UrlTemplate = "http://gmrc.wudrm.com/manifest/{gid}",
             Priority = 3
         },
         new()
         {
-            Id = "steamrun", Name = "steamrun", Description = "JSON 响应",
+            Id = "steamrun", Name = "steamrun",
             UrlTemplate = "https://manifest.steam.run/api/manifest/{gid}",
             JsonResponse = true,
             Priority = 4

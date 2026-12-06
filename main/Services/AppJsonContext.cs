@@ -38,10 +38,6 @@ namespace OSTGUI.Services;
 // 其余调用点里"选项本来就是一个 options 字段"的三处（AchievementListCache 丙、TrainerBindingService
 // 乙，加上甲）同样用它构造实例，好处是那几套 options 保持唯一的定义处、不会变成没人读的死字段。
 // 这 5 个实例都在各自调用类里 static 缓存一次（别在调用点反复 new：每次 new 都要重建类型信息）。
-//
-// 已知取舍：AppConfig.Extensions 是 Dictionary<string, object>，源生成只能序列化"运行时类型也在
-// context 里"的值（string 可以；int / 自定义类型会抛 NotSupportedException）。代码里没有任何地方
-// 往里写值（config.json 里恒为 {}），故不影响现有行为。
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// <summary>甲：ConfigService 的 config.json（缩进 + 中文不转义）——实际用实例，见 ConfigService.JsonCtx</summary>
@@ -49,10 +45,12 @@ namespace OSTGUI.Services;
 [JsonSerializable(typeof(AppConfig))]
 [JsonSerializable(typeof(ManifestSource))]
 [JsonSerializable(typeof(List<ManifestSource>))]
+[JsonSerializable(typeof(ManifestSourceState))]
+[JsonSerializable(typeof(List<ManifestSourceState>))]
+[JsonSerializable(typeof(LegacyManifestSource))]
+[JsonSerializable(typeof(List<LegacyManifestSource>))]
 [JsonSerializable(typeof(RequestCodeSource))]
 [JsonSerializable(typeof(List<RequestCodeSource>))]
-[JsonSerializable(typeof(Dictionary<string, bool>))]
-[JsonSerializable(typeof(Dictionary<string, object>))]
 internal partial class AppJsonConfigContext : JsonSerializerContext { }
 
 /// <summary>乙：缩进 + 默认 encoder（bindings.json / trainers.json / achievements\*.json / *.ost / 子进程结果）</summary>

@@ -90,10 +90,9 @@ public class ManifestDownloadService
             var downloaded = new List<(string depotId, string manifestGid, long size)>();
             var failedDepots = new List<string>();
 
-            // manifest 文件可能较大，用独立 HttpClient 设置更长超时（默认 120 秒），
+            // manifest 文件可能较大，用独立 HttpClient 设置更长超时，
             // 避免受全局 HttpClient.Timeout(30 秒) 限制
-            var timeoutSeconds = Math.Max(60, _configService.Config.DownloadTimeout);
-            using var dlClient = new HttpClient { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
+            using var dlClient = new HttpClient { Timeout = TimeSpan.FromSeconds(DownloadTimeoutSeconds) };
 
             foreach (var (depotId, manifestGid) in manifestFiles)
             {
@@ -335,7 +334,7 @@ public class ManifestDownloadService
         var tmp = Path.Combine(Path.GetTempPath(), "ostgui_probe_" + Guid.NewGuid().ToString("N") + ".manifest");
         try
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(Math.Max(30, _configService.Config.DownloadTimeout)) };
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(DownloadTimeoutSeconds) };
             using var response = await client.GetAsync(source.BuildUrl(null, ProbeDepotId, ProbeManifestGid),
                 HttpCompletionOption.ResponseHeadersRead, ct);
 
@@ -368,19 +367,14 @@ public class ManifestDownloadService
     private const string ProbeDepotId = "731";
     private const string ProbeManifestGid = "1914580569200573996";
 
+    /// <summary>清单与缓存下载的超时（秒）。大文件留足余量，卡死的连接也能及时报错。</summary>
+    private const int DownloadTimeoutSeconds = 120;
+
     /// <summary>取可点播的清单源，按优先级升序。</summary>
     private List<ManifestSource> GetPerDepotSources()
     {
-        var all = _configService.Config.ManifestSources;
+        var all = ManifestSource.Compose(_configService.Config.ManifestSourceStates);
         if (all is null || all.Count == 0) return new List<ManifestSource>();
-
-        // 旧配置兜底：早先只有全局 ManifestHubApiKey 字段，没写进 mhub 源的 ApiKey
-        var mhub = all.FirstOrDefault(s => s.Id == "mhub");
-        if (mhub is not null && string.IsNullOrEmpty(mhub.ApiKey) &&
-            !string.IsNullOrEmpty(_configService.Config.ManifestHubApiKey))
-        {
-            mhub.ApiKey = _configService.Config.ManifestHubApiKey;
-        }
 
         return all
             .Where(ManifestSource.IsUsable)
@@ -400,7 +394,7 @@ public class ManifestDownloadService
     /// <summary>取整包源（按 appid 一次拿 zip 的那种），按优先级升序。</summary>
     private List<ManifestSource> GetWholeAppSources()
     {
-        var all = _configService.Config.ManifestSources;
+        var all = ManifestSource.Compose(_configService.Config.ManifestSourceStates);
         if (all is null || all.Count == 0) return new List<ManifestSource>();
 
         return all
@@ -647,8 +641,8 @@ public class ManifestDownloadService
 
     private ManifestSource? GetSource(string id)
     {
-        var config = _configService.Config;
-        return config.ManifestSources?.FirstOrDefault(s => s.Id == id);
+        return ManifestSource.Compose(_configService.Config.ManifestSourceStates)
+            .FirstOrDefault(s => s.Id == id);
     }
 
 }

@@ -7,10 +7,6 @@ namespace OSTGUI.Models;
 public class AppConfig
 {
     // === 基本设置 ===
-    // Steam 路径：只有用户在设置页明确指定过才写进来；留空/自动检测的结果不落盘。
-    // （曾经把检测结果也写进来，steam 一挪位置就变成读到失效路径，检测形同虚设。）
-    public string SteamPath { get; set; } = string.Empty;
-    public string ManifestHubApiKey { get; set; } = string.Empty;
     public bool ShowVersionChangeNotifications { get; set; } = true;
     // 检查更新：「接收更新推送」开关（设置页 基本设置），关掉就不做启动自动检查（手动检查不受影响）
     public bool UpdateCheckEnabled { get; set; } = true;
@@ -18,14 +14,9 @@ public class AppConfig
     public string NotifiedUpdateVersion { get; set; } = string.Empty;
     // 同上，但属于"内核（ZSteamTool）"维度：两个维度各自记账，互不影响
     public string NotifiedKernelUpdateVersion { get; set; } = string.Empty;
-    public string DefaultManifestSource { get; set; } = "auto";
 
     // === 入库设置 ===
     public bool DefaultAddAllDlc { get; set; } = true;
-    // 隐藏调优参数：无 UI，仅手改 config.json 生效。消费点：
-    //   ManifestDownloadService 清单文件下载 max(60, 此值)
-    //   SudamaKeyCache 缓存下载 max(120, 此值)
-    public int DownloadTimeout { get; set; } = 120;
     public bool StFixedVersionDefault { get; set; } = true;
     public bool StDownloadManifestDefault { get; set; } = true;
 
@@ -56,8 +47,6 @@ public class AppConfig
     public double WindowY { get; set; } = -1;
     public bool IsWindowMaximized { get; set; }
 
-    // === 界面状态记忆 ===
-    public string DefaultPage { get; set; } = "home";
     public bool IsNavigationPaneOpen { get; set; } = true;
     public double NavigationPaneWidth { get; set; } = 200;
     // 联机页「其他」下拉的选中项：0 = 宿主会话（推荐），1 = 文件会话
@@ -81,48 +70,44 @@ public class AppConfig
     // === 应用程序设置 ===
     public int LogMaxLines { get; set; } = 1000;
 
-    // === 自定义清单源 ===
-    public Dictionary<string, bool> ManifestSourceEnabled { get; set; } = new();
-
     // 清单按需投喂：尾随 Steam 自己的 logs\content_log.txt（内核那份日志只在 Debug 编入，Release 连文件都没有），
     // 看到 Steam 取不到清单请求码时立刻抓一份写进 depotcache。
     // 默认关——开了就会有后台网络活动（见 ManifestLogWatcher 的类注释）。
     public bool ManifestFeedEnabled { get; set; }
 
-    // === 完整清单源配置（内置 + 自定义，通用格式） ===
-    public List<ManifestSource> ManifestSources { get; set; } = new();
+    // === 清单源的**用户状态**（内置源本身在 ManifestSource 的预置表里，是代码事实） ===
+    // 只存 Id / 开关 / 密钥 / 密钥更新时间；名称、地址、顺序、能力标记一律来自代码。
+    public List<ManifestSourceState> ManifestSourceStates { get; set; } = new();
+
+    // 旧版把整份源对象存这里（含 8 个代码事实字段）。只为把用户的密钥读出来，读一次即清空。
+    // 不要往里写任何东西，也不要给它加逻辑——存档形态见上一条。
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<LegacyManifestSource>? ManifestSources { get; set; }
 
     // === 内核请求码源（GUI 渲染成 <Steam>\config\lua\manifest.lua，内核运行时级联取码） ===
     // 与上面的 ManifestSources 不是一回事：那些是入库时下载 .manifest 用的，这份是内核每次
-    // 被 Steam 要请求码时跑一遍的。全部关闭 = 生成短路版 manifest.lua（不注入任何码）。
-    public List<RequestCodeSource> RequestCodeSources { get; set; } = new();
-
-    // === 扩展预留 ===
-    public Dictionary<string, object> Extensions { get; set; } = new();
+    // 被 Steam 要请求码时跑一遍的。源本身（名称 / 地址 / UA / 顺序）全在 RequestCodeSource 的
+    // 预置表里，没有可配的东西，这里只记"用户关掉了哪几个"——没记的即启用，新增预置源默认参与。
+    public List<string> RequestCodeDisabledSources { get; set; } = new();
 
     /// <summary>
     /// 获取默极配置
     /// </summary>
     public static AppConfig GetDefault() => new()
     {
-        SteamPath = string.Empty,
-        DefaultManifestSource = "auto",
         UpdateCheckEnabled = true,
         NotifiedUpdateVersion = string.Empty,
         NotifiedKernelUpdateVersion = string.Empty,
         DefaultAddAllDlc = true,
-        DownloadTimeout = 120,
         StFixedVersionDefault = true,
         StDownloadManifestDefault = true,
         ThemeMode = "auto",
         BackdropMode = "acrylic",
-        ManifestHubApiKey = "",
         WindowWidth = 1250,
         WindowHeight = 875,
         WindowX = -1,
         WindowY = -1,
         IsWindowMaximized = false,
-        DefaultPage = "home",
         IsNavigationPaneOpen = true,
         NavigationPaneWidth = 200,
         OnlineOtherMode = 0,
@@ -131,11 +116,6 @@ public class AppConfig
         LibraryViewMode = "list",
         SearchViewMode = "list",
         LogMaxLines = 1000,
-        ManifestSourceEnabled = ManifestSource.GetPresetSources()
-            .ToDictionary(s => s.Id, s => s.IsEnabled),
-        ManifestSources = ManifestSource.GetPresetSources(),
-        RequestCodeSources = RequestCodeSource.GetPresetSources(),
-        Extensions = new(),
         // NoSteam options
         SkipSteamlessDefault = false,
         SkipGBEDefault = false,

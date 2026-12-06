@@ -407,15 +407,14 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             // 主题先于建页面落地：页面在旧主题下建出来，里面的 {ThemeResource} 可能就停在那一套
             ApplyThemeAndChrome();
 
-            var page = config.DefaultPage == "search" ? "search" : "home";
-            GoToPage(page);
+            GoToPage("home");
 
             // 配置加载完成后重新读取入库选项，
             // 避免启动瞬间 ViewModel 用默认值初始化后覆盖真实配置
             _mainVM.SearchVM.LoadOptionsFromConfig();
 
             // 排查"启动后空白/数据全空"时先看这一行在不在（初始化有没有跑完）
-            LogService.Event($"[Init] page={page}，steam={_mainVM.SteamPathDisplay}");
+            LogService.Event($"[Init] page=home，steam={_mainVM.SteamPathDisplay}");
         }
         catch (Exception ex)
         {

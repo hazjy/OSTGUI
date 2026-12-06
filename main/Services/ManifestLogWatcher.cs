@@ -91,7 +91,7 @@ public class ManifestLogWatcher : IDisposable
         // 不要再写死 UseProxy=false —— 2026-10-01 试过，等于把请求赶到那条会中途断流的路（直连走 SYD 节点）。
         _client = new HttpClient
         {
-            Timeout = TimeSpan.FromSeconds(Math.Max(60, config.Config.DownloadTimeout))
+            Timeout = TimeSpan.FromSeconds(120)
         };
     }
 
