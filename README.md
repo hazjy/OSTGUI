@@ -71,7 +71,7 @@ docs/                guide（用户手册）、changelog（逐版本更新说明
 | 内容 | 位置 |
 |---|---|
 | **用户手册（安装 / 入库 / 联机 / 排查）** | [`docs/guide/`](docs/guide/README.md) |
-| 架构、服务索引、已知限制 | `docs/dev/DEV-NOTES.md` |
+| 架构地图（目录树）、模块链路、已知限制 | `docs/dev/DEV-NOTES.md` |
 | 各领域机制与实测结论 | `docs/dev/REF-*.md` |
 | 逐版本改动 | `docs/changelog/` |
 | 第三方组件与许可 | `docs/dev/THIRD-PARTY-NOTICES.md` |

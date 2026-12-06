@@ -1,7 +1,7 @@
 # OSTGUI 开发笔记（DEV-NOTES）
 
 > 何时读：接手 GUI 仓库、改模块边界、查服务落点或交付形态时。
-> 管什么：三层模型、目录与进程、12 条模块链路、交付形态、服务索引、已知限制。
+> 管什么：三层模型、目录树（架构地图）、模块链路、交付形态、已知限制。
 > 不写什么：机制细节见各 `REF-*.md`；清单源与密钥缓存见 `SOURCES.md`；文档地图见工作区根 `README.md`。
 
 ## 1. 三层模型
@@ -9,10 +9,101 @@
 - Steam 客户端负责下载、解密、运行，并向服务器索取所有权、depot 密钥与 manifest。
 - OST 内核（`OpenSteamTool.dll`，注入 Steam）拦截这些请求，用 `<Steam>\config\lua\*.lua` 作答；内核侧见 `ZSteamTool/docs/dev/DEV-NOTES.md`。
 - OSTGUI 生成 Lua、预投喂 manifest、发密钥与令牌，另提供免 Steam 部署与联机启动。
-- 目录：`main/`（WinUI 3 主程序）、`NoSteamLauncher/`（部署类库，二进制内嵌）、`OnlineHost/`（联机宿主，独立 exe）、`docs/`（更新说明与本笔记）。
 - 进程：一个 GUI、一个独立 `OnlineHost.exe`、若干短命子进程（`--stats-apply`、`--extract-ticket`）与长驻 `--trainer-monitor`；`main/Program.cs` 自写 `Main` 让监控子进程在 WinUI 初始化前返回。
 
-## 2. 模块链路
+## 2. 目录树
+
+> 只给「在哪」，机制见各 REF。构建产物（`obj/`、`.build/`、`bin/`、`发布包/`）不在图里。
+
+```
+OSTGUI/                                 GUI 仓库
+├─ main/                                WinUI 3 主程序
+│  ├─ Program.cs                        自写入口（监控子进程早返回）
+│  ├─ App.xaml(.cs)                     启动装配：DI、配置、子进程分流
+│  ├─ MainWindow.xaml(.cs)              导航 / 主题 / 通知
+│  ├─ Pages/                            9 页，一页一个 VM
+│  │  ├─ HomePage                       → MainViewModel
+│  │  ├─ SearchPage                     → SearchViewModel
+│  │  ├─ LibraryPage                    → LibraryViewModel
+│  │  ├─ AchievementPage                → AchievementViewModel
+│  │  ├─ TrainerPage                    → TrainerViewModel
+│  │  ├─ OnlinePage                     → OnlineViewModel
+│  │  ├─ DenuvoPage                     → DenuvoViewModel
+│  │  ├─ NoSteamPage                    → NoSteamViewModel
+│  │  └─ SettingsPage                   → SettingsViewModel
+│  ├─ ViewModels/                       9 个
+│  │  ├─ MainViewModel
+│  │  ├─ SearchViewModel
+│  │  ├─ LibraryViewModel
+│  │  ├─ AchievementViewModel
+│  │  ├─ TrainerViewModel
+│  │  ├─ OnlineViewModel
+│  │  ├─ DenuvoViewModel
+│  │  ├─ NoSteamViewModel
+│  │  └─ SettingsViewModel
+│  ├─ Services/                         45 个，按名字查
+│  │  ├─ AchievementListCache           成就页列表缓存
+│  │  ├─ AchievementStore               成就留底
+│  │  ├─ AppInfoVdf                     appinfo.vdf 读取
+│  │  ├─ AppJsonContext                 AOT 的 JSON 源生成
+│  │  ├─ ConfigService                  config.json 读写
+│  │  ├─ CoverImageService              封面取值与磁盘缓存
+│  │  ├─ EditorHistory                  编辑器撤销/重做
+│  │  ├─ FirstChanceTracer              首机会异常记录（诊断）
+│  │  ├─ GameNameCacheService           游戏名缓存（30 天）
+│  │  ├─ GameSearchService              搜索编排
+│  │  ├─ LibraryScanner                 扫 lua 目录出库列表
+│  │  ├─ LogService                     单一日志流
+│  │  ├─ LuaBuilder                     生成完整解锁 Lua
+│  │  ├─ LuaConfigService               Lua 读写与禁用
+│  │  ├─ LuaHighlighter                 Lua 词法着色
+│  │  ├─ LuaTextCodec                   注释切换等文本操作
+│  │  ├─ ManifestDownloadService        多源清单下载
+│  │  ├─ ManifestFileService            清单投喂 depotcache
+│  │  ├─ ManifestLogWatcher             清单按需投喂
+│  │  ├─ ManifestLuaService             渲染 manifest.lua
+│  │  ├─ NoSteamLauncherService         部署类库封装
+│  │  ├─ OnlineFixService               联机三条路线
+│  │  ├─ OstFileService                 .ost 读写与校验
+│  │  ├─ OstMemory                      大缓冲后压 LOH
+│  │  ├─ ProgressLogger                 ILogger 接部署进度通道
+│  │  ├─ SteamDllService                DLL 注入与内核配置读写
+│  │  ├─ SteamGameInfoService           depot / gid / DLC 查询
+│  │  ├─ SteamSearchProvider            Steam 搜索接口
+│  │  ├─ SteamService                   Steam 路径与进程检测
+│  │  ├─ SteamStatsChild                成就子进程结果
+│  │  ├─ SteamStatsSchema               成就定义（本地 schema）
+│  │  ├─ SteamStatsService              成就读写（spawn 子进程）
+│  │  ├─ SteamTicketExtractor           在线提票 AppTicket / ETicket
+│  │  ├─ SudamaKeyCache                 密钥与令牌缓存
+│  │  ├─ TicketService                  授权写注册表
+│  │  ├─ ToastService                   系统通知
+│  │  ├─ TrainerBindingService          绑定落盘
+│  │  ├─ TrainerCatalogService          flingtrainer 取数
+│  │  ├─ TrainerDownloadService         修改器下载与本地管理
+│  │  ├─ TrainerMonitor                 绑定监控（长驻子进程）
+│  │  ├─ TrainerNames                   名称 / 版本纯函数
+│  │  ├─ UbisoftDeploymentService       免育碧部署
+│  │  ├─ UpdateService                  检查更新（双仓库）
+│  │  ├─ UrlLauncher                    打开外部链接的唯一入口
+│  │  └─ VersionCompare                 版本比较纯逻辑
+│  ├─ Models/                           9 个：配置 / 游戏信息 / 库条目 / 版本 / 清单源与请求码源 / 票据 / 修改器
+│  ├─ Views/                            4 个：About · LuaEditor · OnlineFix · OtherOnline
+│  ├─ SteamApi/                         Steamworks 封装，不在此改
+│  ├─ Helpers/                          3 个：转换器 / 弹窗主题 / 卡片动效
+│  ├─ Utils/                            2 个：会话请求文件 / shortcuts.vdf
+│  └─ Assets/                           important.html / logo / Ubisoft 内嵌
+├─ NoSteamLauncher/                     部署类库，二进制内嵌
+│  ├─ Services/                         5 个：Steamless · GBE · 编排 · 根目录解析
+│  └─ Resources/                        Plugins / emu / Bypass
+├─ OnlineHost/                          联机宿主，独立 exe（3 文件）
+├─ docs/                                guide 10 · dev 15 · changelog 27
+├─ build-jit.bat                        日常构建
+├─ build-aot.bat                        发布构建
+└─ OSTGUI.sln
+```
+
+## 3. 模块链路
 
 - **搜索 → 入库**：`SteamGameInfoService` 取 depot / gid / DLC → 清单双写 → `SudamaKeyCache` 补密钥与令牌 → `LuaBuilder` 生成 Lua；点播没拿全的 depot 交内核运行时补；全链可取消，两处原子写不可打断。见 `REF-入库与Lua.md`、`SOURCES.md`。
 - **清单按需投喂**：`ManifestLogWatcher` 尾随 `content_log.txt`，见「取不到请求码」才补一份，串行 1 份/秒。启动条件是至少一家可用点播源（`ManifestSource.IsUsable`，与入库级联同一判据）。见 `SOURCES.md`。
@@ -27,22 +118,10 @@
 - **配置**：`ConfigService` → `%LOCALAPPDATA%\OSTGUI\config.json`，改动只写内存、退出统一落盘；预置源字段以代码为准，见工作区根 `doc/开发经验.md` §三。
 - **成就编辑**：勾选只写本地 `achievements\<appid>.json`，点保存才 spawn `--stats-apply` 用 `ISteamUserStats013` 写回。见 `REF-成就.md`。
 
-## 3. 交付形态（AOT）
+## 4. 交付形态（AOT）
 
 - `build-aot.bat` → `.build\OSTGUI\publish-aot\`，日常 Debug 用 `build-jit.bat`；csproj 不写 `PublishAot`，一律命令行传参，restore 与 publish 分两次且都带 AOT 属性，否则静默出 JIT 包。产物判据：无 `coreclr.dll` / `OSTGUI.dll` / `OSTGUI.runtimeconfig.json`，约 97 MB / 250 余个文件。
 - AOT 六类硬约束（绑定成员手写、集合属性声明 `IList<T>`、投影用 `As<T>()`、JSON 源生成、绑定集合显式赋 `List<T>`、日志 LOH 节流）见 `REF-AOT适配.md`。
-
-## 4. 服务索引
-
-| 服务 | 职责 |
-|---|---|
-| `GameSearchService` / `SteamSearchProvider` / `SteamGameInfoService` | 搜索编排 / depot、gid、DLC 查询（先 `api.steamcmd.net`，回退 appdetails） |
-| `ManifestDownloadService` / `ManifestLogWatcher` / `ManifestLuaService` | 多源清单下载 / 按需投喂 / 渲染 `manifest.lua` |
-| `LuaBuilder` / `LuaConfigService` / `SudamaKeyCache` | Lua 生成与读写、密钥与令牌缓存 |
-| `NoSteamLauncherService` / `NoSteamLaunchOrchestrator` / `UbisoftDeploymentService` / `OnlineFixService` | 免 Steam 部署与还原 / 免育碧 / 联机三条路线 |
-| `LibraryScanner` / `CoverImageService` / `AppInfoVdf` / `SteamDllService` / `TicketService` / `OstFileService` / `SteamTicketExtractor` | 库扫描与错误检测 / 封面 / `appinfo.vdf` / DLL 注入与内核配置 / Denuvo 授权 / `.ost` 导入导出 / 在线提票 |
-| `AchievementStore` / `SteamStatsSchema` / `SteamStatsService` + `SteamStatsChild` / `AchievementListCache` | 成就留底、schema 解析、子进程写回、列表缓存 |
-| `TrainerCatalogService` / `TrainerDownloadService` / `TrainerBindingService` / `TrainerMonitor` / `ConfigService` / `LogService` / `ToastService` / `GameNameCacheService` / `UpdateService` / `VersionCompare` / `OstMemory` | 修改器链路；配置 / 日志 / 通知 / 名称缓存 / 检查更新 / 版本比较 / 大缓冲后压 LOH |
 
 ## 5. 已知限制
 
@@ -69,4 +148,3 @@
 | `REF-界面与主题.md` | 显示效果三档（无 / 云母 / 亚克力）实测 |
 | `REF-日志与诊断.md` | 单一日志流、文件侧时序、崩溃钩子 |
 | `THIRD-PARTY-NOTICES.md` | 第三方组件与许可证 |
-

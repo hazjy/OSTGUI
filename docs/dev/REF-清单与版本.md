@@ -2,7 +2,7 @@
 
 > 何时读：动入库链路的 depot / manifest / 固定版本时。
 > 管什么：depot·manifest·gid·key 的关系、取码门槛、固定版本体系与实现。
-> 不写什么：清单源接入、投喂位置与级联校验见 `SOURCES.md`；入库链路见 `DEV-NOTES.md` §2。
+> 不写什么：清单源接入、投喂位置与级联校验见 `SOURCES.md`；入库链路见 `DEV-NOTES.md` §3。
 
 ## depot / manifest / gid / key
 
