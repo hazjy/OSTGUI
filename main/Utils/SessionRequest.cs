@@ -16,9 +16,7 @@ namespace OSTGUI.Utils;
 /// </summary>
 internal static class SessionRequest
 {
-    public static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "OSTGUI", "session-request.txt");
+    public static string FilePath => DataPaths.SessionRequest;
 
     /// <summary>写请求文件。失败必须让调用方知道：否则界面报成功、实际什么都没发生。</summary>
     public static bool Write(string gameExe, uint sessionAppId, bool viaAppIdFile)

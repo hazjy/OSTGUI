@@ -38,7 +38,8 @@
 
 ## 密钥与令牌缓存（Sudama）
 
-- 文件：`%LOCALAPPDATA%\OSTGUI\sudama_cache.json`（约 22 万条 / 16.5 MB）与 `token_cache.json`；**存在即用、不自动过期**，只在无缓存文件时才自动下载；新密钥 / 令牌靠设置页手动刷新或手动导入本地文件（按文件名 / 内容识别类型）取得。
+- 文件：`%LOCALAPPDATA%\OSTGUI\cache\sudama_cache.json`（约 22 万条 / 16.5 MB）与 `cache\token_cache.json`；**存在即用、不自动过期**，只在无缓存文件时才自动下载；新密钥 / 令牌靠设置页手动刷新或手动导入本地文件（按文件名 / 内容识别类型）取得。
+- 路径统一由 `Services/DataPaths.cs` 给出。缓存文件放 `cache\`（删了会重下），用户数据放根目录；旧版散在根目录的三个缓存文件由 `DataPaths.MigrateLegacyCacheFiles()` 在启动最早阶段搬进去，两侧都存在时不动旧文件。
 - 下载策略：密钥与令牌并行、流式接收、单次超时 max(120, 设置值)、重试间隔 1.5 s、成功日志带条数 / 体积 / 耗时；Sudama 没有按需查询接口，只有全量端点，勿每次入库实时拉全量。
 - 入库取键走流式扫描（`SudamaKeyCache.ScanWantedAsync`）：64 KB 分块喂 `Utf8JsonReader`、跨块靠 `CurrentState` 续读，只收 `wantedIds` 命中的键值对；调用方 `LuaBuilder` 先算出要哪些 id（appId + 各 depot + 各 DLC），DLC 列表的获取因此提到写行之前。三种做法的实测内存对比见 `REF-AOT适配.md` §八。
 - `token_cache.json` 的键就是 appid（与内核 `addtoken(appId, token)` 同一套 id）：本机 41 个 lua 里 14 条 `addtoken` 的 id 14/14 都在缓存里；缓存只有 8808 条（受限 app 才有令牌），**查不到属正常**，不是缺键。

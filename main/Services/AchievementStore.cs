@@ -38,9 +38,7 @@ public class AchievementStore
     // AOT 源生成：源生成属性里没有"大小写不敏感"开关，只能把上面这套选项塞回 context；静态缓存
     private static readonly AppJsonIndentedContext JsonCtx = new(JsonOpts);
 
-    private static string Dir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "OSTGUI", "achievements");
+    private static string Dir => DataPaths.AchievementsDir;
 
     public static string PathFor(string appId) => Path.Combine(Dir, appId + ".json");
 

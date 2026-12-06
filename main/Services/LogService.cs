@@ -29,8 +29,7 @@ public static class LogService
     public static string LogFilePath { get; private set; } = "";
 
     /// <summary>默认路径：<c>%LOCALAPPDATA%\OSTGUI\logs\ostgui.log</c></summary>
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OSTGUI", "logs", "ostgui.log");
+    public static string DefaultPath => Path.Combine(DataPaths.LogsDir, "ostgui.log");
 
     /// <summary>日志文件**每份**保留行数（超出即轮转；不影响内存视图）</summary>
     public static int MaxLines { get; private set; } = 1000;

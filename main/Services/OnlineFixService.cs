@@ -202,14 +202,11 @@ public class OnlineFixService
     }
 
     /// <summary>文件法台账（与 config.json 同目录）：三行 = 游戏目录 / 原本有无该文件 / 原内容</summary>
-    public static string AppIdJournalPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "OSTGUI", "appid-changer.txt");
+    public static string AppIdJournalPath => DataPaths.AppIdChangerLog;
 
     /// <summary>宿主的日志（宿主没有界面，"联机点了没反应"时它是唯一线索）</summary>
-    public static string OnlineHostLogPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "OSTGUI", "logs", "onlinehost.log");
+    public static string OnlineHostLogPath => Path.Combine(DataPaths.LogsDir,
+        "onlinehost.log");
 
     /// <summary>把宿主的退出码翻译成能看懂的失败原因（取值见 OnlineHost/Program.cs）</summary>
     private static string DescribeHostExit(int code) => code switch

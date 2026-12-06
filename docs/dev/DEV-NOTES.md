@@ -41,13 +41,14 @@ OSTGUI/                                 GUI 仓库
 │  │  ├─ DenuvoViewModel
 │  │  ├─ NoSteamViewModel
 │  │  └─ SettingsViewModel
-│  ├─ Services/                         45 个，按名字查
+│  ├─ Services/                         46 个，按名字查
 │  │  ├─ AchievementListCache           成就页列表缓存
 │  │  ├─ AchievementStore               成就留底
 │  │  ├─ AppInfoVdf                     appinfo.vdf 读取
 │  │  ├─ AppJsonContext                 AOT 的 JSON 源生成
 │  │  ├─ ConfigService                  config.json 读写
 │  │  ├─ CoverImageService              封面取值与磁盘缓存
+│  │  ├─ DataPaths                     数据目录的唯一出处（路径 / 旧缓存迁移）
 │  │  ├─ EditorHistory                  编辑器撤销/重做
 │  │  ├─ FirstChanceTracer              首机会异常记录（诊断）
 │  │  ├─ GameNameCacheService           游戏名缓存（30 天）
@@ -87,7 +88,7 @@ OSTGUI/                                 GUI 仓库
 │  │  ├─ UpdateService                  检查更新（双仓库）
 │  │  ├─ UrlLauncher                    打开外部链接的唯一入口
 │  │  └─ VersionCompare                 版本比较纯逻辑
-│  ├─ Models/                           9 个：配置 / 游戏信息 / 库条目 / 版本 / 清单源与请求码源 / 票据 / 修改器
+│  ├─ Models/                           11 个：配置 / 清单源（预置表 · 用户状态 · 旧版迁移）/ 请求码源 / 游戏信息 / 库条目 / 版本 / 票据 / 修改器
 │  ├─ Views/                            4 个：About · LuaEditor · OnlineFix · OtherOnline
 │  ├─ SteamApi/                         Steamworks 封装，不在此改
 │  ├─ Helpers/                          3 个：转换器 / 弹窗主题 / 卡片动效

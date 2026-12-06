@@ -19,8 +19,7 @@ namespace OSTGUI.Services;
 public class TrainerDownloadService
 {
     /// <summary>默认目录（也是 bindings.json / monitor.pid 的固定位置——监控进程要一个稳定路径）</summary>
-    public static string DefaultDir { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OSTGUI", "trainers");
+    public static string DefaultDir { get; } = DataPaths.TrainersDir;
 
     private const int TimeoutSeconds = 600;
     private const string UserAgent =
@@ -44,8 +43,7 @@ public class TrainerDownloadService
     /// 已下载修改器的**索引**：放 <c>%LOCALAPPDATA%\OSTGUI\trainers.json</c>（与 config.json 同目录，
     /// 不随下载目录变，也不放在修改器目录里）。
     /// </summary>
-    private static string IndexPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OSTGUI", "trainers.json");
+    private static string IndexPath { get; } = DataPaths.TrainerIndex;
 
     internal sealed class IndexEntry
     {

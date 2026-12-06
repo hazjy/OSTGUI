@@ -20,9 +20,7 @@ public class GameNameCacheService
 
     public GameNameCacheService()
     {
-        _cachePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "OSTGUI", "name_cache.json");
+        _cachePath = DataPaths.NameCache;
         LoadCache();
     }
 

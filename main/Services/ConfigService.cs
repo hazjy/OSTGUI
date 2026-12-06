@@ -8,10 +8,8 @@ namespace OSTGUI.Services;
 /// </summary>
 public class ConfigService
 {
-    private static readonly string ConfigDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "OSTGUI");
-    private static readonly string ConfigPath = Path.Combine(ConfigDir, "config.json");
+    private static readonly string ConfigDir = DataPaths.Root;
+    private static readonly string ConfigPath = DataPaths.Config;
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     // AOT 源生成：把上面这套选项（缩进 + 中文不转义）塞回 context；静态缓存，别在调用点反复 new
     private static readonly AppJsonConfigContext JsonCtx = new(JsonOptions);
@@ -183,6 +181,9 @@ public class ConfigService
     /// </summary>
     public static string SelfCheck()
     {
+        var pathFailure = DataPaths.SelfCheck();
+        if (pathFailure.Length > 0) return pathFailure;
+
         var cfg = new AppConfig
         {
             ManifestSourceStates =

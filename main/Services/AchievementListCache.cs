@@ -45,9 +45,7 @@ public class AchievementListCache
     // AOT 源生成：把上面这套选项（紧凑）塞回 context；静态缓存，别在调用点反复 new
     private static readonly AppJsonCompactContext JsonCtx = new(Options);
 
-    public static string CachePath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "OSTGUI", "cache", "achievement-list.json");
+    public static string CachePath { get; } = DataPaths.AchievementListCache;
 
     public static Snapshot? Load()
     {

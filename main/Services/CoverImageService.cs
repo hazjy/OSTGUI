@@ -75,9 +75,7 @@ public class CoverImageService
         ("shared.fastly.steamstatic.com", "shared.cloudflare.steamstatic.com"),
     };
 
-    public string CacheDir { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "OSTGUI", "covers");
+    public string CacheDir { get; } = DataPaths.CoversDir;
 
     public CoverImageService(HttpClient http, SteamGameInfoService gameInfo)
     {

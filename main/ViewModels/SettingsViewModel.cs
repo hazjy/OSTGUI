@@ -613,10 +613,7 @@ public partial class SettingsViewModel : ObservableObject
     /// </summary>
     public void RefreshSudamaCacheAge()
     {
-        var dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OSTGUI");
-        var times = new[] { "sudama_cache.json", "token_cache.json" }
-            .Select(f => Path.Combine(dir, f))
+        var times = new[] { DataPaths.SudamaCache, DataPaths.TokenCache }
             .Where(File.Exists)
             .Select(File.GetLastWriteTimeUtc)
             .ToList();

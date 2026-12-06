@@ -103,6 +103,12 @@ public partial class App : Application
             return;
         }
 
+        // 旧版散在根目录的缓存文件搬进 cache\。必须早于任何服务被解析——
+        // GameNameCacheService 在构造函数里就把缓存读进内存了。
+        var movedCacheFiles = DataPaths.MigrateLegacyCacheFiles();
+        if (movedCacheFiles.Count > 0)
+            LogService.Event($"缓存文件已迁入 cache：{string.Join(", ", movedCacheFiles)}");
+
         // 先完整读取配置文件，再创建窗口，
         // 避免窗口先以默认状态显示、随后又被配置恢复导致闪烁
         var services = new ServiceCollection();

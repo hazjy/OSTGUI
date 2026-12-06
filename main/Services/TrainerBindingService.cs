@@ -14,8 +14,7 @@ public class TrainerBindingService
     // AOT 源生成：把上面这套选项（缩进）塞回 context；静态缓存，别在调用点反复 new
     private static readonly AppJsonIndentedContext JsonCtx = new(JsonOptions);
 
-    public static string BindingsPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OSTGUI", "bindings.json");
+    public static string BindingsPath { get; } = DataPaths.Bindings;
 
     public List<TrainerBinding> Load()
     {

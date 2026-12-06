@@ -96,9 +96,7 @@ public class SudamaKeyCache
         return null;
     }
 
-    private static string CacheFilePath(string cacheFileName) => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "OSTGUI", cacheFileName);
+    private static string CacheFilePath(string cacheFileName) => Path.Combine(DataPaths.Cache, cacheFileName);
 
     /// <summary>
     /// 原子写缓存（临时文件 + Move）：取消/中断若落在写盘中途，也只留一个 .tmp，
@@ -383,9 +381,7 @@ public class SudamaKeyCache
     private async Task<(bool ok, string message)> ForceRefreshAsync(
         string cacheFileName, string url, string label)
     {
-        var cachePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "OSTGUI", cacheFileName);
+        var cachePath = CacheFilePath(cacheFileName);
 
         Log($"正在刷新 {label}…");
         try
