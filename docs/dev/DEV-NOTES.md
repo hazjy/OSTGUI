@@ -120,7 +120,7 @@ OSTGUI/                                 GUI 仓库
 
 ## 4. 交付形态（AOT）
 
-- `build-aot.bat` → `.build\OSTGUI\publish-aot\`，日常 Debug 用 `build-jit.bat`；csproj 不写 `PublishAot`，一律命令行传参，restore 与 publish 分两次且都带 AOT 属性，否则静默出 JIT 包。产物判据：无 `coreclr.dll` / `OSTGUI.dll` / `OSTGUI.runtimeconfig.json`，约 97 MB / 250 余个文件。
+- `build-aot.bat` → `.build\OSTGUI\publish-aot\`，日常 Debug 用 `build-jit.bat`；csproj 不写 `PublishAot`，一律命令行传参，restore 与 publish 分两次且都带 AOT 属性，否则静默出 JIT 包。产物判据：无 `coreclr.dll` / `OSTGUI.dll` / `OSTGUI.runtimeconfig.json`，100 MB 上下、250 个左右文件。
 - AOT 六类硬约束（绑定成员手写、集合属性声明 `IList<T>`、投影用 `As<T>()`、JSON 源生成、绑定集合显式赋 `List<T>`、日志 LOH 节流）见 `REF-AOT适配.md`。
 
 ## 5. 已知限制

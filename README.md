@@ -53,7 +53,7 @@ build-jit.bat /r     :: 构建成功后自动启动
 build-aot.bat
 ```
 
-Native AOT 发布，产物在 `.build\OSTGUI\publish-aot\`（约 97 MB、250 余个文件，打包后约 36 MB）。
+Native AOT 发布，产物在 `.build\OSTGUI\publish-aot\`（100 MB 上下、250 个左右文件，打包后 40 MB 上下）。
 脚本会自检 AOT 未被跳过、宿主可独立运行；restore 与 publish 是分开的两次调用，
 VS 的 MSBuild 路径自动探测（VS 18 / 17 × Community / Professional / Enterprise）。
 
