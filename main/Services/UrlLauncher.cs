@@ -34,4 +34,27 @@ public static class UrlLauncher
 
     /// <summary>发即忘版，给事件处理器用；异常已在内部处理。</summary>
     public static void Open(string url) => _ = OpenAsync(url);
+
+    /// <summary>
+    /// 用资源管理器打开一个目录。走 <c>Launcher</c> 而不是 <c>explorer.exe</c> + ShellExecute：
+    /// 后者会在调用线程上同步等 shell 起来，在 UI 线程上表现为点一下卡住。
+    /// 目录不存在时先建出来（用户点了「打开数据文件夹」总得看到东西）。
+    /// </summary>
+    public static async Task<bool> OpenFolderAsync(string folderPath)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(folderPath)) return false;
+            Directory.CreateDirectory(folderPath);
+            return await Windows.System.Launcher.LaunchFolderPathAsync(folderPath);
+        }
+        catch (Exception ex)
+        {
+            LogService.Diag($"打开目录异常：{folderPath} -> {ex.GetType().Name}: {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>发即忘版，给事件处理器用。</summary>
+    public static void OpenFolder(string folderPath) => _ = OpenFolderAsync(folderPath);
 }

@@ -303,6 +303,10 @@ public sealed partial class SettingsPage : Page
         catch { }
     }
 
+    /// <summary>打开数据根目录（设置、缓存、封面、修改器都在里面）。</summary>
+    private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+        => UrlLauncher.OpenFolder(DataPaths.Root);
+
     private void OpenTokenPage_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button btn || btn.Tag is not ManifestSource source)

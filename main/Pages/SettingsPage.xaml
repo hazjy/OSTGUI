@@ -304,7 +304,11 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="日志文件" FontSize="16" FontWeight="SemiBold" />
-                            <Button Grid.Column="1" Content="打开日志文件夹" Click="OpenLogFile_Click" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                <Button Content="打开数据文件夹" Click="OpenDataFolder_Click"
+                                        ToolTipService.ToolTip="打开 %LOCALAPPDATA%\OSTGUI：设置、缓存、封面、修改器都在这里" />
+                                <Button Content="打开日志文件夹" Click="OpenLogFile_Click" />
+                            </StackPanel>
                         </Grid>
                         <NumberBox Header="日志文件保留行数" Minimum="100" Maximum="10000"
                                    SmallChange="100" LargeChange="500"
