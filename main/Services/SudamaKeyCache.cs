@@ -264,13 +264,13 @@ public class SudamaKeyCache
         return false;
     }
 
-    /// <summary>depot key 缓存（sudama_cache.json）：只取 <paramref name="wantedIds"/> 里命中的</summary>
+    /// <summary>depot key 缓存（depotkey_cache.json）：只取 <paramref name="wantedIds"/> 里命中的</summary>
     public Task<SudamaLookup> LoadDepotKeysAsync(IReadOnlyCollection<string> wantedIds, CancellationToken ct = default) =>
-        LoadLookupAsync("sudama_cache.json", SudamaApiUrl, "Sudama 密钥", wantedIds, ct);
+        LoadLookupAsync(Path.GetFileName(DataPaths.DepotKeyCache), SudamaApiUrl, "Sudama 密钥", wantedIds, ct);
 
     /// <summary>App 访问令牌缓存（token_cache.json）：只取 <paramref name="wantedIds"/> 里命中的</summary>
     public Task<SudamaLookup> LoadAccessTokensAsync(IReadOnlyCollection<string> wantedIds, CancellationToken ct = default) =>
-        LoadLookupAsync("token_cache.json", SudamaTokensUrl, "App 访问令牌", wantedIds, ct);
+        LoadLookupAsync(Path.GetFileName(DataPaths.TokenCache), SudamaTokensUrl, "App 访问令牌", wantedIds, ct);
 
     /// <summary>
     /// 只读的按键查询器：内部只是"流式扫描命中的那几百条"的小字典，不持文档也不持文件。
@@ -327,7 +327,7 @@ public class SudamaKeyCache
                 if (kind == null) { msgs.Add($"{name}：无法识别是密钥还是令牌"); continue; }
 
                 await WriteCacheAsync(
-                    kind == "keys" ? "sudama_cache.json" : "token_cache.json", data).ConfigureAwait(false);
+                    Path.GetFileName(kind == "keys" ? DataPaths.DepotKeyCache : DataPaths.TokenCache), data).ConfigureAwait(false);
                 okCount++;
                 msgs.Add($"{name} → {(kind == "keys" ? "密钥" : "访问令牌")}已导入（{data.Count} 条）");
             }
@@ -358,8 +358,8 @@ public class SudamaKeyCache
     /// </summary>
     public async Task<(bool ok, string message)> RefreshAsync()
     {
-        var keysTask = ForceRefreshAsync("sudama_cache.json", SudamaApiUrl, "Sudama 密钥");
-        var tokensTask = ForceRefreshAsync("token_cache.json", SudamaTokensUrl, "App 访问令牌");
+        var keysTask = ForceRefreshAsync(Path.GetFileName(DataPaths.DepotKeyCache), SudamaApiUrl, "Sudama 密钥");
+        var tokensTask = ForceRefreshAsync(Path.GetFileName(DataPaths.TokenCache), SudamaTokensUrl, "App 访问令牌");
         await Task.WhenAll(keysTask, tokensTask).ConfigureAwait(false);
 
         var (keysOk, keysMsg) = keysTask.Result;

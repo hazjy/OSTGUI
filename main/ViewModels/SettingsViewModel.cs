@@ -613,7 +613,7 @@ public partial class SettingsViewModel : ObservableObject
     /// </summary>
     public void RefreshSudamaCacheAge()
     {
-        var times = new[] { DataPaths.SudamaCache, DataPaths.TokenCache }
+        var times = new[] { DataPaths.DepotKeyCache, DataPaths.TokenCache }
             .Where(File.Exists)
             .Select(File.GetLastWriteTimeUtc)
             .ToList();

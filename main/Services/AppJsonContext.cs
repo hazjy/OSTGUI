@@ -25,7 +25,7 @@ namespace OSTGUI.Services;
 //   丙 AppJsonCompactContext  紧凑无缩进（默认 encoder）
 //        → AchievementListCache：cache\achievement-list.json
 //        → GameNameCacheService：name_cache.json
-//        → SudamaKeyCache：sudama_cache.json / token_cache.json
+//        → SudamaKeyCache：depotkey_cache.json / token_cache.json
 //        → SteamStatsService / SteamStatsChild 的临时文件（List<string> / List<AchievementRecord> / StatsChildResult）
 //        → SteamSearchProvider：JsonElement
 //        → SteamTicketExtractor：--extract-ticket 的结果
