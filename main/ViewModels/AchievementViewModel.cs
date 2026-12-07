@@ -301,8 +301,8 @@ public partial class AchievementViewModel : ObservableObject
         _config = config;
 
         // 勾选状态沿用上次的选择（直接写字段：构造期不触发过滤与保存）
-        _showLua = config.Config.AchievementShowLua;
-        _showOwned = config.Config.AchievementShowOwned;
+        _showLua = config.Config.Views.AchievementShowLua;
+        _showOwned = config.Config.Views.AchievementShowOwned;
 
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         UnlockAllCommand = new RelayCommand(UnlockAll);
@@ -362,8 +362,8 @@ public partial class AchievementViewModel : ObservableObject
     /// </summary>
     private void RememberToggles()
     {
-        _config.Config.AchievementShowLua = ShowLua;
-        _config.Config.AchievementShowOwned = ShowOwned;
+        _config.Config.Views.AchievementShowLua = ShowLua;
+        _config.Config.Views.AchievementShowOwned = ShowOwned;
     }
     private void OnSelectedGameChanged(LibraryItem? value) => _ = LoadGameAsync(value);
 

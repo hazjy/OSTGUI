@@ -124,6 +124,14 @@ public partial class ManifestSource
     public bool PerDepotFetch { get; set; }
 
     /// <summary>
+    /// 这个源有没有「用户可配置的状态」。只有参与清单点播的源才有开关与密钥，
+    /// 才该进 <c>config.json</c>；密钥源（Sudama）没有可拨的开关、也没有密钥要填，
+    /// 它的 <see cref="IsEnabled"/> 没有任何消费方，落盘只是噪音。
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsConfigurable => PerDepotFetch;
+
+    /// <summary>
     /// 这个源是不是"按 appid 整包"给清单：一次拿 zip，内含 `&lt;appid&gt;.lua` 与
     /// `&lt;depot&gt;_&lt;gid&gt;.manifest`。整包源不参与按 depot 的级联，只在点播源全失败后兜底。
     /// URL 模板用 <see cref="PlaceholderAppId"/> 与 <see cref="PlaceholderKey"/>。
@@ -149,7 +157,8 @@ public partial class ManifestSource
         var list = new List<ManifestSource>();
         foreach (var preset in GetPresetSources())
         {
-            if (byId.TryGetValue(preset.Id, out var st))
+            // 只在可配置的源上应用用户状态：密钥源的开关没有意义，忽略
+            if (preset.IsConfigurable && byId.TryGetValue(preset.Id, out var st))
             {
                 preset.IsEnabled = st.IsEnabled;
                 preset.ApiKey = st.ApiKey;

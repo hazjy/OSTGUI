@@ -56,7 +56,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         //    - 首屏页面也会在旧主题下被建出来，它里面的 {ThemeResource} 就可能停在那一套
         //    这里直接读配置而不是 SettingsVM：VM 要等 InitializeAppAsync 里的 LoadFromConfig() 才准，
         //    在那之前它只会给出默认的 "auto"。
-        ApplyThemeAndChrome(refreshLibrary: false, themeMode: _mainVM.ConfigService.Config.ThemeMode);
+        ApplyThemeAndChrome(refreshLibrary: false, themeMode: _mainVM.ConfigService.Config.Appearance.ThemeMode);
 
         // 点击空白（非输入控件区域）时把焦点收回到全局锚点，统一取消各页面输入框激活。
         // WinUI 在"已有焦点"时不会自行转移焦点（microsoft-ui-xaml #10051），需主动拉取；
@@ -78,7 +78,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 
         // 显示效果（亚克力/云母）要排在 caption 色设好**之后**：顺序反了，第一帧顶上会先露出一条
         // 系统 caption 色再变成透明。「无」模式那层纯色底的可见性在 ApplyBackdrop 里一并设好。
-        ApplyBackdrop(_mainVM.ConfigService.Config.BackdropMode);
+        ApplyBackdrop(_mainVM.ConfigService.Config.Appearance.BackdropMode);
 
         // 侧边栏是"平级切换"，没有返回语义：关掉导航栈，免得每切一次都往 BackStack 里塞一个（见 GoToPage）
         ContentFrame.IsNavigationStackEnabled = false;
@@ -122,10 +122,10 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         {
             var config = _mainVM.ConfigService.Config;
 
-            MainNavView.IsPaneOpen = config.IsNavigationPaneOpen;
+            MainNavView.IsPaneOpen = config.Window.IsNavigationPaneOpen;
             // 侧边栏宽度可配置（配置文件 NavigationPaneWidth，默认 360）
-            if (config.NavigationPaneWidth >= 150 && config.NavigationPaneWidth <= 600)
-                MainNavView.OpenPaneLength = config.NavigationPaneWidth;
+            if (config.Window.NavigationPaneWidth >= 150 && config.Window.NavigationPaneWidth <= 600)
+                MainNavView.OpenPaneLength = config.Window.NavigationPaneWidth;
 
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             if (hwnd == IntPtr.Zero) return;
@@ -139,16 +139,16 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             var work = GetWorkArea(hwnd);
             var maxWidth = Math.Max(work.Right - work.Left, ScaleLogical(MinWindowWidth, dpi));
             var maxHeight = Math.Max(work.Bottom - work.Top, ScaleLogical(MinWindowHeight, dpi));
-            var width = Math.Min(Math.Max((int)config.WindowWidth, ScaleLogical(MinWindowWidth, dpi)), maxWidth);
-            var height = Math.Min(Math.Max((int)config.WindowHeight, ScaleLogical(MinWindowHeight, dpi)), maxHeight);
+            var width = Math.Min(Math.Max((int)config.Window.Width, ScaleLogical(MinWindowWidth, dpi)), maxWidth);
+            var height = Math.Min(Math.Max((int)config.Window.Height, ScaleLogical(MinWindowHeight, dpi)), maxHeight);
 
             // 位置：旧配置是 -1（从未存过）或落在已拔掉的显示器上 → 保持系统默认位置
-            var hasPosition = config.WindowX >= 0 && config.WindowY >= 0
-                && IsPointOnScreen((int)config.WindowX, (int)config.WindowY);
+            var hasPosition = config.Window.X >= 0 && config.Window.Y >= 0
+                && IsPointOnScreen((int)config.Window.X, (int)config.Window.Y);
 
             SetWindowPos(hwnd, IntPtr.Zero,
-                hasPosition ? (int)config.WindowX : 0,
-                hasPosition ? (int)config.WindowY : 0,
+                hasPosition ? (int)config.Window.X : 0,
+                hasPosition ? (int)config.Window.Y : 0,
                 width, height,
                 SwpNoZOrder | SwpNoActivate | (hasPosition ? 0u : SwpNoMove));
         }
@@ -166,7 +166,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     {
         try
         {
-            if (!_mainVM.ConfigService.Config.IsWindowMaximized) return;
+            if (!_mainVM.ConfigService.Config.Window.IsMaximized) return;
 
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             if (hwnd == IntPtr.Zero) return;
@@ -337,11 +337,11 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             if (rect.Right - rect.Left <= 0 || rect.Bottom - rect.Top <= 0) return;
 
             var config = _mainVM.ConfigService.Config;
-            config.WindowWidth = rect.Right - rect.Left;
-            config.WindowHeight = rect.Bottom - rect.Top;
-            config.WindowX = rect.Left;
-            config.WindowY = rect.Top;
-            config.IsWindowMaximized = IsZoomed(hwnd);
+            config.Window.Width = rect.Right - rect.Left;
+            config.Window.Height = rect.Bottom - rect.Top;
+            config.Window.X = rect.Left;
+            config.Window.Y = rect.Top;
+            config.Window.IsMaximized = IsZoomed(hwnd);
             _mainVM.ConfigService.SaveAsync().GetAwaiter().GetResult();
         }
         catch { }
@@ -512,12 +512,12 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 
     private void MainNavView_PaneOpening(object? sender, object e)
     {
-        try { _mainVM.ConfigService.Config.IsNavigationPaneOpen = true; } catch { }   // 只改内存，退出时统一落盘
+        try { _mainVM.ConfigService.Config.Window.IsNavigationPaneOpen = true; } catch { }   // 只改内存，退出时统一落盘
     }
 
     private void MainNavView_PaneClosing(object? sender, object e)
     {
-        try { _mainVM.ConfigService.Config.IsNavigationPaneOpen = false; } catch { }
+        try { _mainVM.ConfigService.Config.Window.IsNavigationPaneOpen = false; } catch { }
     }
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

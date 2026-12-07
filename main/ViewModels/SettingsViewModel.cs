@@ -128,7 +128,7 @@ public partial class SettingsViewModel : ObservableObject
     public bool CanApplyNavigationPaneWidth =>
         int.TryParse(NavigationPaneWidthInput.Trim(), out var v)
         && v is >= 150 and <= 600
-        && v != (int)_configService.Config.NavigationPaneWidth;
+        && v != (int)_configService.Config.Window.NavigationPaneWidth;
 
     // === D 加密模式 ===
     // 唯一数据源是内核的 <Steam>\opensteamtool.toml（[denuvo] mode），不写进应用配置；
@@ -486,7 +486,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (!CanApplyNavigationPaneWidth) return;
         if (int.TryParse(NavigationPaneWidthInput.Trim(), out var v) && v is >= 150 and <= 600)
-            _configService.Update(c => c.NavigationPaneWidth = v);
+            _configService.Update(c => c.Window.NavigationPaneWidth = v);
     }
 
     /// <summary>
@@ -643,15 +643,15 @@ public partial class SettingsViewModel : ObservableObject
         {
             var c = _configService.Config;
             RefreshPaths();
-            DefaultAddAllDlc = c.DefaultAddAllDlc;
-            StFixedVersionDefault = c.StFixedVersionDefault;
-            NavigationPaneWidthInput = ((int)c.NavigationPaneWidth).ToString();
-            ThemeMode = c.ThemeMode;
-            BackdropIndex = c.BackdropMode switch { "none" => 0, "acrylic" => 2, _ => 1 };
-            UpdateCheckEnabled = c.UpdateCheckEnabled;
-            ShowVersionChangeNotifications = c.ShowVersionChangeNotifications;
-            LogMaxLines = c.LogMaxLines;
-            ManifestFeedEnabled = c.ManifestFeedEnabled;
+            DefaultAddAllDlc = c.Install.AddAllDlc;
+            StFixedVersionDefault = c.Install.FixedVersion;
+            NavigationPaneWidthInput = ((int)c.Window.NavigationPaneWidth).ToString();
+            ThemeMode = c.Appearance.ThemeMode;
+            BackdropIndex = c.Appearance.BackdropMode switch { "none" => 0, "acrylic" => 2, _ => 1 };
+            UpdateCheckEnabled = c.Update.UpdateCheckEnabled;
+            ShowVersionChangeNotifications = c.Update.ShowVersionChangeNotifications;
+            LogMaxLines = c.Logging.MaxLines;
+            ManifestFeedEnabled = c.Manifests.FeedEnabled;
 
             LoadSourcesFromConfig(c);
             LoadRequestCodeSources(c);
@@ -674,7 +674,7 @@ public partial class SettingsViewModel : ObservableObject
     /// </summary>
     private void LoadSourcesFromConfig(AppConfig c)
     {
-        var sources = ManifestSource.Compose(c.ManifestSourceStates);
+        var sources = ManifestSource.Compose(c.Manifests.Sources);
 
         Sources.Clear();
         VisibleSources.Clear();
@@ -696,7 +696,7 @@ public partial class SettingsViewModel : ObservableObject
     /// </summary>
     private void LoadRequestCodeSources(AppConfig c)
     {
-        var disabled = c.RequestCodeDisabledSources ?? new List<string>();
+        var disabled = c.Manifests.DisabledRequestCodeSources ?? new List<string>();
 
         RequestCodeSources.Clear();
         foreach (var s in RequestCodeSource.GetPresetSources().OrderBy(s => s.Priority))
@@ -825,21 +825,21 @@ public partial class SettingsViewModel : ObservableObject
         {
             _configService.Update(c =>
             {
-                c.DefaultAddAllDlc = DefaultAddAllDlc;
-                c.StFixedVersionDefault = StFixedVersionDefault;
-                c.ThemeMode = ThemeMode;
-                c.BackdropMode = BackdropMode;
-                c.UpdateCheckEnabled = UpdateCheckEnabled;
-                c.ShowVersionChangeNotifications = ShowVersionChangeNotifications;
-                c.LogMaxLines = (int)LogMaxLines;
+                c.Install.AddAllDlc = DefaultAddAllDlc;
+                c.Install.FixedVersion = StFixedVersionDefault;
+                c.Appearance.ThemeMode = ThemeMode;
+                c.Appearance.BackdropMode = BackdropMode;
+                c.Update.UpdateCheckEnabled = UpdateCheckEnabled;
+                c.Update.ShowVersionChangeNotifications = ShowVersionChangeNotifications;
+                c.Logging.MaxLines = (int)LogMaxLines;
                 LogService.SetMaxLines((int)LogMaxLines);
 
                 // 清单源：只落用户状态（开关 / 密钥 / 密钥时间），源表在代码里
-                c.ManifestSourceStates = Sources.Select(s => s.ToState()).ToList();
-                c.ManifestFeedEnabled = ManifestFeedEnabled;
+                c.Manifests.Sources = Sources.Where(s => s.IsConfigurable).Select(s => s.ToState()).ToList();
+                c.Manifests.FeedEnabled = ManifestFeedEnabled;
 
                 // 内核请求码源：只记关掉的（源表在代码里）→ 下面同步进 manifest.lua
-                c.RequestCodeDisabledSources = RequestCodeSources
+                c.Manifests.DisabledRequestCodeSources = RequestCodeSources
                     .Where(s => !s.IsEnabled).Select(s => s.Id).ToList();
             });
         }

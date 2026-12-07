@@ -34,7 +34,7 @@ public class TrainerDownloadService
     {
         get
         {
-            var custom = _config.Config.TrainerDownloadDir;
+            var custom = _config.Config.Trainer.DownloadDir;
             return string.IsNullOrWhiteSpace(custom) ? DefaultDir : custom;
         }
     }

@@ -161,8 +161,8 @@ public static class UpdateService
             // 有新版：自动检查时"同一版本只提示一次"（手动不受限）
             var config = TryGetConfig();
             var plan = BuildToastPlan(gui, kernel, manual,
-                                      NotifiedVersion(config, c => c.NotifiedUpdateVersion),
-                                      NotifiedVersion(config, c => c.NotifiedKernelUpdateVersion));
+                                      NotifiedVersion(config, c => c.Update.NotifiedUpdateVersion),
+                                      NotifiedVersion(config, c => c.Update.NotifiedKernelUpdateVersion));
 
             if (plan != null)
             {
@@ -172,8 +172,8 @@ public static class UpdateService
                 {
                     if (config != null)
                     {
-                        if (plan.HasGui && gui.Latest != null) config.Update(c => c.NotifiedUpdateVersion = gui.Latest);
-                        if (plan.HasKernel && kernel?.Latest != null) config.Update(c => c.NotifiedKernelUpdateVersion = kernel.Latest);
+                        if (plan.HasGui && gui.Latest != null) config.Update(c => c.Update.NotifiedUpdateVersion = gui.Latest);
+                        if (plan.HasKernel && kernel?.Latest != null) config.Update(c => c.Update.NotifiedKernelUpdateVersion = kernel.Latest);
                     }
                 }
                 catch (Exception ex) { LogService.Diag($"检查更新：写配置失败 {ex.GetType().Name}：{ex.Message}"); }

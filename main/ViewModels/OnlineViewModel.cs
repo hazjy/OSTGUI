@@ -46,7 +46,7 @@ public partial class OnlineViewModel : ObservableObject
     }
 
     private void OnOtherModeIndexChanged(int value)
-        => _configService.Update(c => c.OnlineOtherMode = value);
+        => _configService.Update(c => c.Views.OnlineOtherMode = value);
 
     // 联机会话身份：默认 Spacewar(480)，自定义时用 SessionAppId
     // 两个联机视图共用这份状态；各视图内的单选靠各自 GroupName 分组（两个视图的名字必须不同）
@@ -59,7 +59,7 @@ public partial class OnlineViewModel : ObservableObject
         set
         {
             if (!SetProperty(ref _isDefaultSession, value)) return;
-            _configService.Update(c => c.SessionIsDefault = value);
+            _configService.Update(c => c.Views.SessionIsDefault = value);
             // 两个单选互斥：这里同步另一边，免得上层忘记
             if (value && _isCustomSession)
             {
@@ -77,7 +77,7 @@ public partial class OnlineViewModel : ObservableObject
         set
         {
             if (!SetProperty(ref _isCustomSession, value)) return;
-            _configService.Update(c => c.SessionIsDefault = !value);
+            _configService.Update(c => c.Views.SessionIsDefault = !value);
             if (value && _isDefaultSession)
             {
                 _isDefaultSession = false;
@@ -94,7 +94,7 @@ public partial class OnlineViewModel : ObservableObject
         set
         {
             if (!SetProperty(ref _sessionAppId, value)) return;
-            _configService.Update(c => c.SessionAppId = value);
+            _configService.Update(c => c.Views.SessionAppId = value);
         }
     }
 
@@ -230,13 +230,13 @@ public partial class OnlineViewModel : ObservableObject
         _configService = configService;
 
         // 直接赋字段：走属性会触发一次无意义落盘
-        _otherModeIndex = configService.Config.OnlineOtherMode;
+        _otherModeIndex = configService.Config.Views.OnlineOtherMode;
         // 会话身份：恢复上次的选择状态（老配置没有这两个键时用默认值兜底）
-        _isDefaultSession = configService.Config.SessionIsDefault;
+        _isDefaultSession = configService.Config.Views.SessionIsDefault;
         _isCustomSession = !_isDefaultSession;
-        _sessionAppId = string.IsNullOrWhiteSpace(configService.Config.SessionAppId)
+        _sessionAppId = string.IsNullOrWhiteSpace(configService.Config.Views.SessionAppId)
             ? "480"
-            : configService.Config.SessionAppId;
+            : configService.Config.Views.SessionAppId;
     }
 
     /// <summary>

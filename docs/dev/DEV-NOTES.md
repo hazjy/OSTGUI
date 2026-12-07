@@ -88,7 +88,7 @@ OSTGUI/                                 GUI 仓库
 │  │  ├─ UpdateService                  检查更新（双仓库）
 │  │  ├─ UrlLauncher                    打开外部链接的唯一入口
 │  │  └─ VersionCompare                 版本比较纯逻辑
-│  ├─ Models/                           11 个：配置 / 清单源（预置表 · 用户状态 · 旧版迁移）/ 请求码源 / 游戏信息 / 库条目 / 版本 / 票据 / 修改器
+│  ├─ Models/                           11 个 + Config/ 10 个分组：配置 / 清单源（预置表 · 用户状态 · 旧版迁移）/ 请求码源 / 游戏信息 / 库条目 / 版本 / 票据 / 修改器
 │  ├─ Views/                            4 个：About · LuaEditor · OnlineFix · OtherOnline
 │  ├─ SteamApi/                         Steamworks 封装，不在此改
 │  ├─ Helpers/                          3 个：转换器 / 弹窗主题 / 卡片动效
@@ -116,7 +116,7 @@ OSTGUI/                                 GUI 仓库
 - **显示效果**：设置页三档（无 / 云母 / 亚克力）写 `BackdropMode`，`MainWindow.ApplyBackdrop()` 生效。见 `REF-界面与主题.md`。
 - **日志**：单一日志流（`LogService.Diag()` 与 `Event()` 同实现），文件 `%LOCALAPPDATA%\OSTGUI\logs\ostgui.log`，按 `LogMaxLines` 裁剪。见 `REF-日志与诊断.md`。
 - **检查更新**：`UpdateService` 并行读 GUI 与内核两个仓库的 GitHub Releases（302 主源、API 备源），同一版本只提示一次。
-- **配置**：`ConfigService` → `%LOCALAPPDATA%\OSTGUI\config.json`，改动只写内存、退出统一落盘；预置源字段以代码为准，见工作区根 `doc/开发经验.md` §三。
+- **配置**：`ConfigService` → `%LOCALAPPDATA%\OSTGUI\config.json`，按域分为 9 个分组（`Update` / `Install` / `Manifests` / `NoSteam` / `Appearance` / `Window` / `Views` / `Trainer` / `Logging`，见 `Models/Config/`）；改动只写内存、退出统一落盘；旧扁平文件启动时由 `LegacyConfigMigration` 自动迁移。预置源字段以代码为准，见工作区根 `doc/开发经验.md` §三。
 - **成就编辑**：勾选只写本地 `achievements\<appid>.json`，点保存才 spawn `--stats-apply` 用 `ISteamUserStats013` 写回。见 `REF-成就.md`。
 
 ## 4. 交付形态（AOT）

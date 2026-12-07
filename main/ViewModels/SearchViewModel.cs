@@ -205,7 +205,7 @@ public partial class SearchViewModel : ObservableObject
         if (ViewMode == mode) return Task.CompletedTask;
 
         ViewMode = mode;
-        _configService.Update(c => c.SearchViewMode = mode);   // 只改内存，退出时统一落盘
+        _configService.Update(c => c.Views.SearchViewMode = mode);   // 只改内存，退出时统一落盘
         return Task.CompletedTask;
     }
 
@@ -223,7 +223,7 @@ public partial class SearchViewModel : ObservableObject
         _coverService = coverService;
 
         // 视图形态跟着上次选择（脏值一律归一到 list）
-        _viewMode = configService.Config.SearchViewMode == "grid" ? "grid" : "list";
+        _viewMode = configService.Config.Views.SearchViewMode == "grid" ? "grid" : "list";
 
         // 集合内容变化时同步刷新 HasResults 与无结果提示
         _searchResults.CollectionChanged += (s, e) =>
@@ -245,9 +245,9 @@ public partial class SearchViewModel : ObservableObject
         try
         {
             var c = _configService.Config;
-            AddAllDlc = c.DefaultAddAllDlc;
-            FixedVersion = c.StFixedVersionDefault;
-            DownloadManifest = c.StDownloadManifestDefault;
+            AddAllDlc = c.Install.AddAllDlc;
+            FixedVersion = c.Install.FixedVersion;
+            DownloadManifest = c.Install.DownloadManifest;
         }
         finally
         {
@@ -260,9 +260,9 @@ public partial class SearchViewModel : ObservableObject
         // 只改内存：退出时统一落盘（也就不存在"关得太快、异步保存没写完"的问题）
         _configService.Update(c =>
         {
-            c.DefaultAddAllDlc = AddAllDlc;
-            c.StFixedVersionDefault = FixedVersion;
-            c.StDownloadManifestDefault = DownloadManifest;
+            c.Install.AddAllDlc = AddAllDlc;
+            c.Install.FixedVersion = FixedVersion;
+            c.Install.DownloadManifest = DownloadManifest;
         });
     }
 

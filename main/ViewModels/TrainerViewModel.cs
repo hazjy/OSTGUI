@@ -145,14 +145,14 @@ public partial class TrainerViewModel : ObservableObject
     /// <summary>运行监控：建立后台服务，使修改器随游戏启停（GUI 退出了也继续）</summary>
     public void StartMonitor()
     {
-        _config.Update(c => c.TrainerMonitorEnabled = true);   // 只改内存，退出时统一落盘
+        _config.Update(c => c.Trainer.MonitorEnabled = true);   // 只改内存，退出时统一落盘
         _ = ApplyMonitorStateAsync();
     }
 
     /// <summary>停止监控：把后台进程结束掉，不留驻留</summary>
     public void StopMonitor()
     {
-        _config.Update(c => c.TrainerMonitorEnabled = false);
+        _config.Update(c => c.Trainer.MonitorEnabled = false);
         _ = ApplyMonitorStateAsync();
     }
 
@@ -160,7 +160,7 @@ public partial class TrainerViewModel : ObservableObject
     public void SetDownloadDir(string? dir)
     {
         var value = string.IsNullOrWhiteSpace(dir) ? "" : dir.Trim();
-        _config.Update(c => c.TrainerDownloadDir = value);
+        _config.Update(c => c.Trainer.DownloadDir = value);
         UpdateDownloadDirText();
         RefreshLocalTrainers();
         if (ViewIndex == 1) _ = LoadViewAsync();
@@ -529,7 +529,7 @@ public partial class TrainerViewModel : ObservableObject
     /// </summary>
     public async Task ApplyMonitorStateAsync()
     {
-        var wanted = _config.Config.TrainerMonitorEnabled;
+        var wanted = _config.Config.Trainer.MonitorEnabled;
         var running = FindMonitorPid();
 
         if (wanted && running == null)
@@ -597,7 +597,7 @@ public partial class TrainerViewModel : ObservableObject
         var enabled = Bindings.Count(b => b.IsEnabled);
 
         var monitor = pid == null
-            ? (_config.Config.TrainerMonitorEnabled ? "监控未运行" : "监控已关闭")
+            ? (_config.Config.Trainer.MonitorEnabled ? "监控未运行" : "监控已关闭")
             : "监控已运行";
         MonitorStatus = $"共 {Bindings.Count} 条，启用 {enabled} 条 · {monitor}" + (pid == null ? "" : $"（pid {pid}）");
 

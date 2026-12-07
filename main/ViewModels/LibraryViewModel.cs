@@ -170,7 +170,7 @@ public partial class LibraryViewModel : ObservableObject
         _coverService = coverService;
 
         // 视图形态跟着上次选择（脏值一律归一到 list）
-        _viewMode = configService.Config.LibraryViewMode == "grid" ? "grid" : "list";
+        _viewMode = configService.Config.Views.LibraryViewMode == "grid" ? "grid" : "list";
 
         LoadLibraryCommand = new AsyncRelayCommand(LoadLibraryAsync);
         ToggleVersionCommand = new AsyncRelayCommand<LibraryItem?>(ToggleVersionAsync);
@@ -265,7 +265,7 @@ public partial class LibraryViewModel : ObservableObject
         if (ViewMode == mode) return Task.CompletedTask;
 
         ViewMode = mode;
-        _configService.Update(c => c.LibraryViewMode = mode);   // 只改内存，退出时统一落盘
+        _configService.Update(c => c.Views.LibraryViewMode = mode);   // 只改内存，退出时统一落盘
         return Task.CompletedTask;
     }
 
@@ -361,7 +361,7 @@ item.DlcList = dlcInfo;
             if (success)
             {
                 // 成功提示可在设置中开关
-                if (_configService.Config.ShowVersionChangeNotifications)
+                if (_configService.Config.Update.ShowVersionChangeNotifications)
                     (App.MainWindow as MainWindow)?.Notify("版本状态更改", message);
             }
             else

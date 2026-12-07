@@ -161,10 +161,10 @@ public partial class App : Application
         var configService = Services.GetRequiredService<ConfigService>();
         await configService.LoadAsync();
         Log("Config loaded");
-        LogService.SetMaxLines(configService.Config.LogMaxLines);
+        LogService.SetMaxLines(configService.Config.Logging.MaxLines);
 
         // 清单按需投喂：上次开着就继续跟（开关在设置页「清单源」区域）
-        if (configService.Config.ManifestFeedEnabled)
+        if (configService.Config.Manifests.FeedEnabled)
             Services.GetRequiredService<ManifestLogWatcher>().Start();
 
         _window = new MainWindow();
@@ -183,7 +183,7 @@ public partial class App : Application
         // fire-and-forget：绝不能在启动路径上 await —— 结果由 UpdateService 自己弹通知 / 写日志。
         // 注意：这里不能用 "Services.UpdateService"（Services 是本类的 ServiceProvider 属性），
         // UpdateService 是静态类，靠 using OSTGUI.Services 解析。
-        if (configService.Config.UpdateCheckEnabled)
+        if (configService.Config.Update.UpdateCheckEnabled)
             _ = UpdateService.CheckOnStartupAsync();
 
         Log("MainWindow activated");

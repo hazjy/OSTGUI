@@ -373,7 +373,7 @@ public class ManifestDownloadService
     /// <summary>取可点播的清单源，按优先级升序。</summary>
     private List<ManifestSource> GetPerDepotSources()
     {
-        var all = ManifestSource.Compose(_configService.Config.ManifestSourceStates);
+        var all = ManifestSource.Compose(_configService.Config.Manifests.Sources);
         if (all is null || all.Count == 0) return new List<ManifestSource>();
 
         return all
@@ -394,7 +394,7 @@ public class ManifestDownloadService
     /// <summary>取整包源（按 appid 一次拿 zip 的那种），按优先级升序。</summary>
     private List<ManifestSource> GetWholeAppSources()
     {
-        var all = ManifestSource.Compose(_configService.Config.ManifestSourceStates);
+        var all = ManifestSource.Compose(_configService.Config.Manifests.Sources);
         if (all is null || all.Count == 0) return new List<ManifestSource>();
 
         return all
@@ -641,7 +641,7 @@ public class ManifestDownloadService
 
     private ManifestSource? GetSource(string id)
     {
-        return ManifestSource.Compose(_configService.Config.ManifestSourceStates)
+        return ManifestSource.Compose(_configService.Config.Manifests.Sources)
             .FirstOrDefault(s => s.Id == id);
     }
 

@@ -43,6 +43,16 @@ namespace OSTGUI.Services;
 /// <summary>甲：ConfigService 的 config.json（缩进 + 中文不转义）——实际用实例，见 ConfigService.JsonCtx</summary>
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(AppConfig))]
+[JsonSerializable(typeof(OSTGUI.Models.Config.UpdateConfig))]
+[JsonSerializable(typeof(OSTGUI.Models.Config.InstallConfig))]
+[JsonSerializable(typeof(OSTGUI.Models.Config.ManifestsConfig))]
+[JsonSerializable(typeof(OSTGUI.Models.Config.NoSteamConfig))]
+[JsonSerializable(typeof(OSTGUI.Models.Config.NoSteamAdvancedConfig))]
+[JsonSerializable(typeof(OSTGUI.Models.Config.AppearanceConfig))]
+[JsonSerializable(typeof(OSTGUI.Models.Config.WindowConfig))]
+[JsonSerializable(typeof(OSTGUI.Models.Config.ViewsConfig))]
+[JsonSerializable(typeof(OSTGUI.Models.Config.TrainerConfig))]
+[JsonSerializable(typeof(OSTGUI.Models.Config.LoggingConfig))]
 [JsonSerializable(typeof(ManifestSource))]
 [JsonSerializable(typeof(List<ManifestSource>))]
 [JsonSerializable(typeof(ManifestSourceState))]
@@ -52,6 +62,11 @@ namespace OSTGUI.Services;
 [JsonSerializable(typeof(RequestCodeSource))]
 [JsonSerializable(typeof(List<RequestCodeSource>))]
 internal partial class AppJsonConfigContext : JsonSerializerContext { }
+
+/// <summary>旧扁平 config.json 的读取器：只读不写，见 LegacyConfigMigration。</summary>
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(OSTGUI.Models.Config.LegacyFlatConfig))]
+internal partial class LegacyJsonContext : JsonSerializerContext { }
 
 /// <summary>乙：缩进 + 默认 encoder（bindings.json / trainers.json / achievements\*.json / *.ost / 子进程结果）</summary>
 [JsonSourceGenerationOptions(WriteIndented = true)]

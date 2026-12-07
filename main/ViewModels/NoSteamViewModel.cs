@@ -246,18 +246,18 @@ public partial class NoSteamViewModel : ObservableObject
         try
         {
             var c = _configService.Config;
-            SkipSteamless = c.SkipSteamlessDefault;
-            SkipGBE = c.SkipGBEDefault;
-            SteamlessTimeoutMinutes = c.SteamlessTimeoutMinutesDefault;
+            SkipSteamless = c.NoSteam.SkipSteamless;
+            SkipGBE = c.NoSteam.SkipGBE;
+            SteamlessTimeoutMinutes = c.NoSteam.SteamlessTimeoutMinutes;
 
-            AdvancedAccountName = c.AdvancedAccountName;
-            AdvancedSteamId = c.AdvancedSteamId;
-            AdvancedLanguage = c.AdvancedLanguage;
-            AdvancedUnlockAllDlc = c.AdvancedUnlockAllDlc;
-            AdvancedDlcList = c.AdvancedDlcList;
-            AdvancedOfflineMode = c.AdvancedOfflineMode;
-            AdvancedDisableNetworking = c.AdvancedDisableNetworking;
-            AdvancedBypassSteamApiCheck = c.AdvancedSteamApiCheckBypass;
+            AdvancedAccountName = c.NoSteam.Advanced.AccountName;
+            AdvancedSteamId = c.NoSteam.Advanced.SteamId;
+            AdvancedLanguage = c.NoSteam.Advanced.Language;
+            AdvancedUnlockAllDlc = c.NoSteam.Advanced.UnlockAllDlc;
+            AdvancedDlcList = c.NoSteam.Advanced.DlcList;
+            AdvancedOfflineMode = c.NoSteam.Advanced.OfflineMode;
+            AdvancedDisableNetworking = c.NoSteam.Advanced.DisableNetworking;
+            AdvancedBypassSteamApiCheck = c.NoSteam.Advanced.SteamApiCheckBypass;
         }
         catch (Exception ex)
         {
@@ -269,9 +269,9 @@ public partial class NoSteamViewModel : ObservableObject
     {
         _configService.Update(c =>
         {
-            c.SkipSteamlessDefault = SkipSteamless;
-            c.SkipGBEDefault = SkipGBE;
-            c.SteamlessTimeoutMinutesDefault = SteamlessTimeoutMinutes;
+            c.NoSteam.SkipSteamless = SkipSteamless;
+            c.NoSteam.SkipGBE = SkipGBE;
+            c.NoSteam.SteamlessTimeoutMinutes = SteamlessTimeoutMinutes;
         });
     }
 
@@ -279,14 +279,14 @@ public partial class NoSteamViewModel : ObservableObject
     {
         _configService.Update(c =>
         {
-            c.AdvancedAccountName = AdvancedAccountName;
-            c.AdvancedSteamId = AdvancedSteamId;
-            c.AdvancedLanguage = AdvancedLanguage;
-            c.AdvancedUnlockAllDlc = AdvancedUnlockAllDlc;
-            c.AdvancedDlcList = AdvancedDlcList;
-            c.AdvancedOfflineMode = AdvancedOfflineMode;
-            c.AdvancedDisableNetworking = AdvancedDisableNetworking;
-            c.AdvancedSteamApiCheckBypass = AdvancedBypassSteamApiCheck;
+            c.NoSteam.Advanced.AccountName = AdvancedAccountName;
+            c.NoSteam.Advanced.SteamId = AdvancedSteamId;
+            c.NoSteam.Advanced.Language = AdvancedLanguage;
+            c.NoSteam.Advanced.UnlockAllDlc = AdvancedUnlockAllDlc;
+            c.NoSteam.Advanced.DlcList = AdvancedDlcList;
+            c.NoSteam.Advanced.OfflineMode = AdvancedOfflineMode;
+            c.NoSteam.Advanced.DisableNetworking = AdvancedDisableNetworking;
+            c.NoSteam.Advanced.SteamApiCheckBypass = AdvancedBypassSteamApiCheck;
         });
     }
 

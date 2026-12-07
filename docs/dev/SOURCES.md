@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | `mhub` | MHub | ✅ API Key（24h 过期） | ✅ 已接入 | 入库首选；按 depot+gid 取，旧分支 gid 也能取到 |
 | `hubcap` | Hubcap | ✅ API Key（免费 25/日整包、1500/日单份） | ✅ 已接入（v1.8.4） | 单份生成：直接让站点去 Steam 取一份，旧分支 gid 也能取 |
-| `sudama` | Sudama | 否 | ✅ 已接入 | 只作密钥源：提供 depot 密钥与访问令牌 |
+| `sudama` | Sudama | 否 | ✅ 已接入 | 只作密钥源：提供 depot 密钥与访问令牌。**没有用户可配状态**（不可开关、无密钥），因此不进 `config.json` |
 | `ryuu` | Ryuu's Manifests | ✅ auth code | ❌ 已下架（2026-10-31） | 点播腿被站点移除，整包腿按决定不启用，见 §Ryuu |
 | `walftech` | Walftech | 否（要 PoW token） | ❌ 未接入 | 只有按 appid 整包，没有 depot+gid 点播 |
 | `luatools` | LuaTools（lua.tools） | ✅ Discord 会话 | ❌ 未接入 | 内部 API 有清单与 lua，但只有浏览器会话鉴权，见 §LuaTools |
@@ -18,6 +18,7 @@
 - 多源级联，任一成功即完成：MHub（配了 key 时优先）→ Hubcap（单份生成兜底）→ Sudama 兜底（只生成 Lua，不下清单）。整包腿当前没有启用源，见 §Ryuu。
 - 「可用」的唯一判据是 `ManifestSource.IsUsable`：已启用 + 已接入 + 按 depot 点播 + 有接口地址 + 需要密钥时已填。级联集合、「清单按需投喂」的启动条件、入库前判空都读它——不要再写「MHub 有没有 key」。
 - 参与级联的源与顺序由 `ManifestSource.IsEnabled` + `Priority` + `PerDepotFetch` 决定；预置源的这些字段以代码为准，见工作区根 `doc/开发经验.md` §三。
+- 哪些源会进 `config.json` 由 `ManifestSource.IsConfigurable`（即 `PerDepotFetch`）决定：只有参与点播的清单源才有开关与密钥要存。密钥源 Sudama 界面上仍显示（「刷新缓存 / 导入文件」两按钮用它），但不落盘。
 - 落盘前校验内层 magic `0x71F617D0`，返回 HTML 错误页或 zip 外壳的一律丢弃并换下一个源。
 - 最终统一生成完整 Lua（`addappid` + depot key + `addtoken`；勾「固定版本」时预写注释形式 `--setManifestid`），原子写入 `Steam/config/lua/`。MHub 路径另把清单下到 depotcache，Sudama 路径不下。
 
@@ -40,12 +41,12 @@
 
 - 文件：`%LOCALAPPDATA%\OSTGUI\cache\sudama_cache.json`（约 22 万条 / 16.5 MB）与 `cache\token_cache.json`；**存在即用、不自动过期**，只在无缓存文件时才自动下载；新密钥 / 令牌靠设置页手动刷新或手动导入本地文件（按文件名 / 内容识别类型）取得。
 - 路径统一由 `Services/DataPaths.cs` 给出。缓存文件放 `cache\`（删了会重下），用户数据放根目录；旧版散在根目录的三个缓存文件由 `DataPaths.MigrateLegacyCacheFiles()` 在启动最早阶段搬进去，两侧都存在时不动旧文件。
-- 下载策略：密钥与令牌并行、流式接收、单次超时 max(120, 设置值)、重试间隔 1.5 s、成功日志带条数 / 体积 / 耗时；Sudama 没有按需查询接口，只有全量端点，勿每次入库实时拉全量。
+- 下载策略：密钥与令牌并行、流式接收、单次超时 120 秒（`SudamaKeyCache.DownloadTimeoutSeconds` 常量）、重试间隔 1.5 s、成功日志带条数 / 体积 / 耗时；Sudama 没有按需查询接口，只有全量端点，勿每次入库实时拉全量。
 - 入库取键走流式扫描（`SudamaKeyCache.ScanWantedAsync`）：64 KB 分块喂 `Utf8JsonReader`、跨块靠 `CurrentState` 续读，只收 `wantedIds` 命中的键值对；调用方 `LuaBuilder` 先算出要哪些 id（appId + 各 depot + 各 DLC），DLC 列表的获取因此提到写行之前。三种做法的实测内存对比见 `REF-AOT适配.md` §八。
 - `token_cache.json` 的键就是 appid（与内核 `addtoken(appId, token)` 同一套 id）：本机 41 个 lua 里 14 条 `addtoken` 的 id 14/14 都在缓存里；缓存只有 8808 条（受限 app 才有令牌），**查不到属正常**，不是缺键。
 - **截断保护**：流式读不完整 JSON 时 `Read()` 可能只返回 false（不抛），会把截断缓存静默当成「少了那些键」→ 入库静默少密钥；做法：先校验尾部最后一个非空白字节必须是 `}`，不合格就抛 `JsonException` 让调用方降级（重下 / 旧缓存 / 空）。
 - 缓存文件形状兼容两种：本程序写 `{"Data":{…}}`，读侧也认原始明文 `{…}`（扫描只认深度 ≤2 的键值对，不关心套在哪一层）。
-- 隐藏调优参数 `DownloadTimeout`（config.json，默认 120，无 UI）：同时影响清单文件下载（max(60,·)）与 Sudama 缓存下载（max(120,·)）的超时。
+- 下载超时是代码常量（`ManifestDownloadService.DownloadTimeoutSeconds` = 120 秒），不再进 config.json：原先那个字段没有 UI、四处读点都是「取固定下限与它比较」，恒等于 120，等于没有可调空间。
 - 待做（A2）：冷缓存下载仍是「MemoryStream → 字典 → 再序列化 17.5 MB 落盘」三次物化（只在首次 / 刷新时走），可改流式写 `.tmp` + `Move`；要动缓存文件形状且只能靠真实冷缓存验证，暂缓。
 
 ## Ryuu's Manifests（已下架，2026-10-31）
