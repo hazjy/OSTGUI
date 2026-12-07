@@ -316,23 +316,30 @@ public partial class TrainerViewModel : ObservableObject
         var exe = trainer?.LocalPath ?? "";
         if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) return;
 
-        try
+        // 起进程要等 shell，放后台线程：否则点「启动」时 UI 会卡一下
+        var workingDir = Path.GetDirectoryName(exe) ?? _downloads.Dir;
+        _ = Task.Run(() =>
         {
-            Process.Start(new ProcessStartInfo
+            try
             {
-                FileName = exe,
-                WorkingDirectory = Path.GetDirectoryName(exe) ?? _downloads.Dir,
-                UseShellExecute = true,
-            });
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = exe,
+                    WorkingDirectory = workingDir,
+                    UseShellExecute = true,
+                });
 
-            LogService.Event($"trainer 手动启动 {Path.GetFileName(exe)}");
-            (App.MainWindow as MainWindow)?.Notify("已启动", Path.GetFileName(exe));
-        }
-        catch (Exception ex)
-        {
-            LogService.Diag($"trainer 启动失败 {exe}：{ex.Message}");
-            ToastService.ShowError("启动失败", ex.Message);
-        }
+                LogService.Event($"trainer 手动启动 {Path.GetFileName(exe)}");
+                // Notify 动 UI，必须回 UI 线程
+                App.MainWindow?.DispatcherQueue.TryEnqueue(
+                    () => (App.MainWindow as MainWindow)?.Notify("已启动", Path.GetFileName(exe)));
+            }
+            catch (Exception ex)
+            {
+                LogService.Diag($"trainer 启动失败 {exe}：{ex.Message}");
+                ToastService.ShowError("启动失败", ex.Message);   // 队列本身线程安全
+            }
+        });
     }
 
     /// <summary>

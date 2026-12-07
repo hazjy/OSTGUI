@@ -389,20 +389,9 @@ public class TrainerDownloadService
     /// <summary>打开所在目录并选中该文件（explorer 的 /select）</summary>
     public void RevealInExplorer(string path)
     {
-        try
-        {
-            if (!File.Exists(path)) return;
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = "explorer.exe",
-                Arguments = $"/select,\"{path}\"",
-                UseShellExecute = true,
-            });
-        }
-        catch (Exception ex)
-        {
-            LogService.Diag($"trainer 打开目录失败：{ex.Message}");
-        }
+        // 走 UrlLauncher：它在后台线程起 explorer，点击不会卡 UI
+        if (!File.Exists(path)) return;
+        UrlLauncher.RevealFile(path);
     }
 
     private static string Sha256(string path)

@@ -1,12 +1,15 @@
+using System.Diagnostics;
+
 namespace OSTGUI.Services;
 
 /// <summary>
-/// 打开外部链接的唯一入口。
+/// 打开外部链接 / 目录 / 定位文件的唯一入口。
 ///
-/// 用 WinRT 的 <c>Launcher.LaunchUriAsync</c>：异步、不在调用线程上等待。
-/// 不用 <c>new ProcessStartInfo { UseShellExecute = true } + Process.Start</c>：ShellExecute
-/// 会在调用线程上同步等待 shell 与默认浏览器起来，放在 UI 线程就会卡住消息泵，
-/// 表现为「点了没反应 / 界面卡死」；卡住期间再关窗口还容易踩 WinUI 的拆解崩溃。
+/// <para><b>为什么必须走这里</b>：<c>new ProcessStartInfo { UseShellExecute = true }</c> 的
+/// <c>Process.Start</c> 会在**调用线程**上同步等 shell 起来，放在 UI 线程就会卡住消息泵，
+/// 表现为「点一下转圈 / 界面卡死」；卡住期间再关窗口还容易踩 WinUI 的拆解崩溃。
+/// 所以链接与目录走 WinRT <c>Launcher</c>（本来就异步），必须用 explorer 的场景
+/// （要「打开并选中某个文件」）则包一层 <c>Task.Run</c>。</para>
 /// </summary>
 public static class UrlLauncher
 {
@@ -57,4 +60,48 @@ public static class UrlLauncher
 
     /// <summary>发即忘版，给事件处理器用。</summary>
     public static void OpenFolder(string folderPath) => _ = OpenFolderAsync(folderPath);
+
+    /// <summary>
+    /// 用资源管理器打开一个目录，并选中其中的某个文件（等同 <c>explorer /select,</c>）。
+    /// <c>Launcher</c> 没有「打开并选中」这个能力，只能用 explorer，但必须放到后台线程：
+    /// ShellExecute 会在调用线程上同步等 shell 起来，在 UI 线程上就是「点一下转圈」。
+    /// </summary>
+    public static Task<bool> RevealFileAsync(string filePath)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(filePath)) return Task.FromResult(false);
+
+            // 文件不存在时 explorer 会打开上级目录；先建空文件，保证 /select 有目标
+            var dir = Path.GetDirectoryName(filePath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            if (!File.Exists(filePath)) File.WriteAllText(filePath, string.Empty);
+
+            // Task.Run：把同步等 shell 挪出 UI 线程
+            return Task.Run(() =>
+            {
+                try
+                {
+                    using var p = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{filePath}\"")
+                    {
+                        UseShellExecute = true
+                    });
+                    return p is not null;
+                }
+                catch (Exception ex)
+                {
+                    LogService.Diag($"定位文件异常：{filePath} -> {ex.GetType().Name}: {ex.Message}");
+                    return false;
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            LogService.Diag($"定位文件异常：{filePath} -> {ex.GetType().Name}: {ex.Message}");
+            return Task.FromResult(false);
+        }
+    }
+
+    /// <summary>发即忘版，给事件处理器用。</summary>
+    public static void RevealFile(string filePath) => _ = RevealFileAsync(filePath);
 }

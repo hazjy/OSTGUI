@@ -39,12 +39,15 @@ public class OnlineFixService
 
         try
         {
-            Process.Start(new ProcessStartInfo
+            // 起 steam.exe 要等 shell，放后台线程：否则点「开始联机」会卡一下
+            var exe = steamExe;
+            var args = $"-applaunch {appId} -onlinefix={sessionAppId}";
+            await Task.Run(() => Process.Start(new ProcessStartInfo
             {
-                FileName = steamExe,
-                Arguments = $"-applaunch {appId} -onlinefix={sessionAppId}",
+                FileName = exe,
+                Arguments = args,
                 UseShellExecute = true
-            });
+            }));
 
             // 等待游戏进程出现（最长约 15 秒）
             for (var i = 0; i < 30; i++)

@@ -5,7 +5,6 @@ using OSTGUI.Services;
 using OSTGUI.ViewModels;
 using Windows.Storage.Pickers;
 using Windows.ApplicationModel.DataTransfer;
-using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 
@@ -288,19 +287,10 @@ public sealed partial class SettingsPage : Page
 
     private void OpenLogFile_Click(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            var path = LogService.LogFilePath;
-            if (string.IsNullOrEmpty(path)) return;
-            if (!File.Exists(path))
-                File.WriteAllText(path, "");
-
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"")
-            {
-                UseShellExecute = true
-            });
-        }
-        catch { }
+        // 走 UrlLauncher：它在后台线程起 explorer，不会卡住 UI 线程
+        var path = LogService.LogFilePath;
+        if (string.IsNullOrEmpty(path)) return;
+        UrlLauncher.RevealFile(path);
     }
 
     /// <summary>打开数据根目录（设置、缓存、封面、修改器都在里面）。</summary>
@@ -315,19 +305,7 @@ public sealed partial class SettingsPage : Page
         var url = ManifestSource.GetTokenPageUrl(source.Id);
         if (string.IsNullOrEmpty(url))
             return;
-
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = url,
-                UseShellExecute = true
-            });
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine("OpenTokenPage error: " + ex.Message);
-        }
+        UrlLauncher.Open(url);
     }
 
     private void RefreshSudamaCache_Click(object sender, RoutedEventArgs e)
