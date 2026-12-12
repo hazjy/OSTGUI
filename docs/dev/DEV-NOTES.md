@@ -16,7 +16,7 @@
 > 只给「在哪」，机制见各 REF。构建产物（`obj/`、`.build/`、`bin/`、`发布包/`）不在图里。
 
 ```
-OSTGUI/                                 GUI 仓库
+OpenSteamToolGUI/                       GUI 仓库
 ├─ main/                                WinUI 3 主程序
 │  ├─ Program.cs                        自写入口（监控子进程早返回）
 │  ├─ App.xaml(.cs)                     启动装配：DI、配置、子进程分流
