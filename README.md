@@ -74,7 +74,7 @@ docs/                guide（用户手册）、changelog（逐版本更新说明
 | 架构地图（目录树）、模块链路、已知限制 | `docs/dev/DEV-NOTES.md` |
 | 各领域机制与实测结论 | `docs/dev/REF-*.md` |
 | 逐版本改动 | `docs/changelog/` |
-| 第三方组件与许可 | `docs/dev/THIRD-PARTY-NOTICES.md` |
+| 第三方组件与许可 | [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) |
 
 ## 免责声明
 

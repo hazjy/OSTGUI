@@ -148,4 +148,3 @@ OpenSteamToolGUI/                       GUI 仓库
 | `REF-资产与封面.md` | 封面 CDN 取值链、缺失标记、DLC 名数据源、ImageUrl 与缩略图 |
 | `REF-界面与主题.md` | 显示效果三档（无 / 云母 / 亚克力）实测 |
 | `REF-日志与诊断.md` | 单一日志流、文件侧时序、崩溃钩子 |
-| `THIRD-PARTY-NOTICES.md` | 第三方组件与许可证 |
