@@ -23,12 +23,12 @@ depot 解密密钥与清单请求；OSTGUI 负责搜索入库、生成 Lua 配�
 
 - Windows 10 20H1（19041）及以上，x64
 - Steam 客户端（安装路径自动检测）
-- 内核 [ZSteamTool](https://github.com/hazjy/ZSteamTool) 已部署到 Steam 根目录（三个 DLL）
+- 内核 [ZSteamTool](https://github.com/hazjy/ZSteamTool) 已部署到 Steam 根目录（两个 DLL）
 - 无需安装 .NET 运行时
 
 ## 快速开始
 
-1. 按 ZSteamTool 的说明部署内核三个 DLL（覆盖前先备份原文件）。
+1. 按 ZSteamTool 的说明部署内核两个 DLL（覆盖前先备份原文件）。
 2. 下载发布包 `OSTGUI-v<版本>.zip`，解压到任意目录，运行 `OSTGUI.exe`。
 3. 在设置页「清单源」填入 MHub 或 Hubcap 的 API Key——不填只能拿到密钥与令牌，下载不到清单。
 

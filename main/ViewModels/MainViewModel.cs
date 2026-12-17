@@ -124,6 +124,11 @@ public partial class MainViewModel : ObservableObject
         {
             SteamService.SetSteamPath(steamPath);
             SteamPathDisplay = steamPath;
+            var legacyCleanup = _steamDllService.RemoveLegacyProxy();
+            if (legacyCleanup.error is not null)
+                LogService.Diag($"清理旧版 dwmapi.dll 代理失败：{legacyCleanup.error}");
+            else if (legacyCleanup.removed)
+                LogService.Event("已清理旧版 dwmapi.dll 代理");
         }
         else
         {
@@ -169,7 +174,7 @@ public partial class MainViewModel : ObservableObject
     private void OnSteamStatusTimerTick(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
     {
         // 轮询里连注入状态与状态文案一起刷：注入 / 卸载可能在设置页完成，
-        // 停在本页不动时也要能反映出来（三个 File.Exists + 一次进程查询，代价可忽略）
+        // 停在本页不动时也要能反映出来（两次 File.Exists + 一次进程查询，代价可忽略）
         RefreshOstStatus();
     }
 
@@ -185,10 +190,10 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 主页状态文案：**只有 Steam 目录找到、且三个内核 DLL 都在**时才显示「就绪」；
+    /// 主页状态文案：**只有 Steam 目录找到、且两个内核 DLL 都在**时才显示「就绪」；
     /// 否则分别是「未发现Steam」（没路径 / 路径已失效）与「缺少关键DLL」（有目录但没注入全）。
     /// 判据与设置页的注入状态同源：<see cref="SteamService.GetSteamPath"/> +
-    /// <see cref="SteamDllService.IsOSTDllInjected"/>（dwmapi / xinput1_4 / OpenSteamTool 三个必须齐）。
+    /// <see cref="SteamDllService.IsOSTDllInjected"/>（xinput1_4 / OpenSteamTool 两个必须齐）。
     /// </summary>
     public void RefreshStatusMessage()
     {

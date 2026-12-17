@@ -41,7 +41,7 @@
 
 - 做法：`OnlineHost.exe --appid-txt "<游戏 exe>" <AppID>` 写 `<游戏 exe 同目录>\steam_appid.txt`，设 `SteamAppId` / `SteamGameId` / `SteamOverlayGameId`，自己先用游戏自带 shim 自注册一次，再以该目录为工作目录拉起游戏；退出后按台账还原。
 - CWD 等于 exe 目录，"文件放 CWD"与"放 exe 同目录"两种口径重合。
-- 关键结论：进程环境才是关键。只写文件、不设环境变量时，Steam 日志有 `AppID 480 adding PID …`、进程内三 DLL 齐全，但没有任何 `GameOverlay: started … for game process`，真机实测判为不生效。闭源工具的同类做法也是对副本灌整套 Steam 启动环境后由它拉游戏。
+- 关键结论：进程环境才是关键。只写文件、不设环境变量时，Steam 日志有 `AppID 480 adding PID …`、当时旧版部署的三 DLL 齐全，但没有任何 `GameOverlay: started … for game process`，真机实测判为不生效。闭源工具的同类做法也是对副本灌整套 Steam 启动环境后由它拉游戏。
 - 还原：台账 `%LOCALAPPDATA%\OSTGUI\appid-changer.txt`（游戏目录 / 原本有无该文件 / 原内容，LF 分行、原内容原样不 Trim），先写台账再动文件；宿主被杀会留台账，GUI 启动时补还原（有台账且无 `OnlineHost` 在跑才动手）。
 - 本机自测覆盖：原本无文件则退出后删除；原内容逐字写回；杀宿主后文件为 480 且台账残留；原文件被独占锁则宿主退出码 5、不动文件、不启动游戏；带残留开 GUI 自动还原；子进程 PEB 直读环境变量与身份一致。
 - 未测：真机 480 进房（好友侧）；"启动器 → 另起的 exe"场景下的还原时机；残留文件长期不还原对"之后从 Steam 正常启动"的影响。

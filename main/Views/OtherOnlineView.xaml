@@ -117,7 +117,7 @@
                         <TextBlock TextWrapping="Wrap" FontSize="13"
                                    Text="· Steam 在线并已登录。" />
                         <TextBlock TextWrapping="Wrap" FontSize="13"
-                                   Text="· 内核三个 DLL 已部署（dwmapi / xinput1_4 / OpenSteamTool），会话身份靠内核改写。" />
+                                   Text="· 内核两个 DLL 已部署（xinput1_4 / OpenSteamTool），会话身份靠内核改写。" />
                         <TextBlock TextWrapping="Wrap" FontSize="13"
                                    Text="· 该 AppID 已入库（lua 里有 addappid），否则宿主会话洗不白身份。" />
                         <TextBlock TextWrapping="Wrap" FontSize="12"

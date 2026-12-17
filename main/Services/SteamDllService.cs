@@ -7,9 +7,11 @@ public class SteamDllService
 {
     private readonly SteamService _steamService;
 
-    private static readonly string[] OstDlls = { "dwmapi.dll", "xinput1_4.dll", "OpenSteamTool.dll" };
+    private static readonly string[] OstDlls = { "xinput1_4.dll", "OpenSteamTool.dll" };
+    private const string LegacyProxyDll = "dwmapi.dll";
+    private const string BackupSuffix = ".ostgui_bak";
 
-    /// <summary>内核配置文件（与三 DLL 同处 Steam 根目录）</summary>
+    /// <summary>内核配置文件（与内核 DLL 同处 Steam 根目录）</summary>
     public const string ConfigFileName = "opensteamtool.toml";
 
     private const string DefaultDenuvoMode = "normal";
@@ -341,8 +343,8 @@ public class SteamDllService
     }
 
     /// <summary>
-    /// 自检（挂 <c>OSTGUI.exe --trainer-selftest</c> 链）：[presence] display 的读写往返。
-    /// 覆盖只改 display 行、段内与相邻段注释/键不动、缺段追加、非法值拒写四条。全通过返回空串。
+    /// 自检（挂 <c>OSTGUI.exe --trainer-selftest</c> 链）：[presence] display 的读写往返，
+    /// 以及旧版 dwmapi 代理清理的目标识别、备份保留、占用报错与注入清单排除。全通过返回空串。
     /// </summary>
     public static string SelfCheck()
     {
@@ -390,11 +392,89 @@ public class SteamDllService
             if (File.ReadAllText(path) != before)
                 return "presence 自检：拒写后文件被改";
 
+            if (Array.IndexOf(OstDlls, LegacyProxyDll) >= 0)
+                return "dll 自检：旧版 dwmapi 代理仍在注入清单中";
+
+            var dllDir = Path.Combine(Path.GetTempPath(), "ostgui-dll-selftest-" + Environment.ProcessId);
+            Directory.CreateDirectory(dllDir);
+            try
+            {
+                var legacy = Path.Combine(dllDir, LegacyProxyDll);
+                var backup = legacy + BackupSuffix;
+
+                var absent = RemoveLegacyProxyAt(dllDir);
+                if (absent.removed || absent.error is not null)
+                    return "dll 自检：没有旧代理时清理结果不为空";
+
+                File.WriteAllText(backup, "keep backup");
+                File.WriteAllText(legacy, "legacy proxy placeholder");
+                var cleaned = RemoveLegacyProxyAt(dllDir);
+                if (!cleaned.removed || cleaned.error is not null || File.Exists(legacy))
+                    return "dll 自检：旧代理未被清理";
+                if (!File.Exists(backup))
+                    return "dll 自检：清理旧代理时误删备份";
+
+                var systemDll = Path.Combine(Environment.SystemDirectory, LegacyProxyDll);
+                if (File.Exists(systemDll))
+                {
+                    File.Copy(systemDll, legacy);
+                    var kept = RemoveLegacyProxyAt(dllDir);
+                    if (kept.removed || kept.error is not null || !File.Exists(legacy))
+                        return "dll 自检：带版本信息的系统 dwmapi 被误清理";
+                    File.Delete(legacy);
+                }
+
+                File.WriteAllText(legacy, "legacy proxy placeholder");
+                using (var hold = new FileStream(legacy, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    var blocked = RemoveLegacyProxyAt(dllDir);
+                    if (blocked.removed || blocked.error is null || !File.Exists(legacy))
+                        return "dll 自检：旧代理清理失败时未返回原因";
+                }
+            }
+            finally
+            {
+                try { Directory.Delete(dllDir, true); } catch { }
+            }
+
             return "";
         }
         finally
         {
             try { File.Delete(path); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// 清理旧版本注入的 dwmapi.dll 代理。带厂商或产品版本资源的同名文件
+    /// 按系统/用户自有文件保留；旧版留下的 .ostgui_bak 不恢复，避免把代理
+    /// 或其他同名版本带回来。Steam 自带该 DLL 的引用会改从系统目录加载。
+    /// </summary>
+    public (bool removed, string? error) RemoveLegacyProxy()
+    {
+        var steamPath = _steamService.GetSteamPath();
+        return string.IsNullOrEmpty(steamPath) ? (false, null) : RemoveLegacyProxyAt(steamPath);
+    }
+
+    private static (bool removed, string? error) RemoveLegacyProxyAt(string steamPath)
+    {
+        var path = Path.Combine(steamPath, LegacyProxyDll);
+        if (!File.Exists(path)) return (false, null);
+
+        try
+        {
+            var version = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
+            if (!string.IsNullOrWhiteSpace(version.CompanyName)
+                || !string.IsNullOrWhiteSpace(version.ProductName)
+                || !string.IsNullOrWhiteSpace(version.FileDescription)
+                || !string.IsNullOrWhiteSpace(version.OriginalFilename))
+                return (false, null);
+            File.Delete(path);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
         }
     }
 
@@ -445,6 +525,10 @@ public class SteamDllService
         if (!Directory.Exists(sourceDir))
             return (false, $"源目录不存在：{sourceDir}");
 
+        var (legacyRemoved, legacyError) = RemoveLegacyProxyAt(steamPath);
+        if (legacyError is not null)
+            return (false, $"清理旧版 {LegacyProxyDll} 代理失败：{legacyError}");
+
         var copied = new List<string>();
         var errors = new List<string>();
 
@@ -464,7 +548,7 @@ public class SteamDllService
                 // 备份现有文件
                 if (File.Exists(dest))
                 {
-                    var bak = dest + ".ostgui_bak";
+                    var bak = dest + BackupSuffix;
                     File.Copy(dest, bak, true);
                 }
 
@@ -477,13 +561,14 @@ public class SteamDllService
             }
         }
 
+        var legacyNote = legacyRemoved ? $"\n已清理旧版 {LegacyProxyDll} 代理。" : "";
         if (errors.Count > 0 && copied.Count == 0)
             return (false, $"注入失败:\n{string.Join("\n", errors)}");
 
         if (errors.Count > 0)
-            return (true, $"部分成功：已注入 {string.Join(", ", copied)}\n警告：\n{string.Join("\n", errors)}");
+            return (true, $"部分成功：已注入 {string.Join(", ", copied)}\n警告：\n{string.Join("\n", errors)}{legacyNote}");
 
-        return (true, $"OST DLL 已全部注入到 Steam 目录：\n{steamPath}\n\n注入文件：{string.Join(", ", copied)}");
+        return (true, $"OST DLL 已全部注入到 Steam 目录：\n{steamPath}\n\n注入文件：{string.Join(", ", copied)}{legacyNote}");
     }
 
     /// <summary>
@@ -498,6 +583,11 @@ public class SteamDllService
         var removed = new List<string>();
         var errors = new List<string>();
 
+        // 旧版 dwmapi 代理只移除，不恢复它的备份；新增的两个 DLL 仍按原规则还原。
+        var (legacyRemoved, legacyError) = RemoveLegacyProxyAt(steamPath);
+        if (legacyRemoved) removed.Add(LegacyProxyDll);
+        if (legacyError is not null) errors.Add($"删除 {LegacyProxyDll} 失败：{legacyError}");
+
         foreach (var dll in OstDlls)
         {
             try
@@ -510,7 +600,7 @@ public class SteamDllService
                 }
 
                 // 恢复备份
-                var bak = path + ".ostgui_bak";
+                var bak = path + BackupSuffix;
                 if (File.Exists(bak))
                 {
                     File.Move(bak, path);
@@ -528,6 +618,8 @@ public class SteamDllService
         var msg = removed.Count > 0
             ? $"已从 Steam 目录移除：{string.Join(", ", removed)}"
             : "未发现 OST DLL 文件。";
+        if (errors.Count > 0)
+            msg += $"\n警告：\n{string.Join("\n", errors)}";
 
         return (true, msg);
     }
