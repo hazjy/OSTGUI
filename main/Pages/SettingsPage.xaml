@@ -47,17 +47,14 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- 页眉：沿用其它页的 32 号标题，副标题说明本页管理范围 -->
+        <!-- 页眉：沿用其它页的 32 号标题 -->
         <StackPanel Grid.Row="0" Spacing="4">
             <TextBlock Text="设置" FontSize="32" FontWeight="Bold" />
-            <TextBlock Text="调整界面外观、入库来源、游戏授权与运行日志。"
-                       FontSize="14"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </StackPanel>
 
         <Grid x:Name="BodyGrid" Grid.Row="1" ColumnSpacing="24">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="RailColumn" Width="212" />
+                <ColumnDefinition x:Name="RailColumn" Width="196" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -72,7 +69,7 @@
                       VerticalAlignment="Top"
                       AutomationProperties.AutomationId="SettingsCategoryRail"
                       AutomationProperties.Name="设置分类">
-                <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryGeneral">
+                <ListViewItem HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryGeneral">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -86,7 +83,7 @@
                         <TextBlock Grid.Column="1" Text="常规" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
-                <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryAppearance">
+                <ListViewItem HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryAppearance">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -100,7 +97,7 @@
                         <TextBlock Grid.Column="1" Text="外观" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
-                <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryGame">
+                <ListViewItem HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryGame">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -111,10 +108,10 @@
                             <FontIcon Glyph="&#xEA18;" FontSize="15"
                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Border>
-                        <TextBlock Grid.Column="1" Text="游戏与授权" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="游戏与入库" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
-                <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategorySources">
+                <ListViewItem HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryOther">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -122,24 +119,10 @@
                         </Grid.ColumnDefinitions>
                         <Border Width="30" Height="30" CornerRadius="6"
                                 Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                            <FontIcon Glyph="&#xE895;" FontSize="15"
+                            <FontIcon Glyph="&#xE712;" FontSize="15"
                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Border>
-                        <TextBlock Grid.Column="1" Text="清单与来源" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </Grid>
-                </ListViewItem>
-                <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryLogs">
-                    <Grid ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Border Width="30" Height="30" CornerRadius="6"
-                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                            <FontIcon Glyph="&#xE8A5;" FontSize="15"
-                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </Border>
-                        <TextBlock Grid.Column="1" Text="日志与诊断" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="其他" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
             </ListView>
@@ -160,22 +143,24 @@
                           AutomationProperties.Name="设置分类">
                     <ComboBoxItem Content="常规" />
                     <ComboBoxItem Content="外观" />
-                    <ComboBoxItem Content="游戏与授权" />
-                    <ComboBoxItem Content="清单与来源" />
-                    <ComboBoxItem Content="日志与诊断" />
+                    <ComboBoxItem Content="游戏与入库" />
+                    <ComboBoxItem Content="其他" />
                 </ComboBox>
 
                 <ScrollViewer x:Name="SettingsScroll"
                               Grid.Row="1"
                               AutomationProperties.AutomationId="SettingsScroll"
                               VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="PaneHost" Spacing="16" MaxWidth="880" HorizontalAlignment="Left">
-
+                              HorizontalScrollBarVisibility="Disabled"
+                              ViewChanged="OnSettingsViewChanged">
+                    <Grid>
                         <!-- 焦点锚点：WinUI 点击空白会把焦点丢给 ScrollViewer 内第一个可聚焦控件，
-                             此 1×1 透明锚点抢在设置控件之前接收焦点，避免误激活输入框 -->
+                             此 1×1 透明锚点叠在内容上（不占布局高度），抢在设置控件之前接收焦点 -->
                         <Grid IsTabStop="True" TabIndex="0" Width="1" Height="1"
                               HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0" />
+
+                        <!-- 所有分类同处一个滚动列表，左侧分类只负责定位（一滚到底） -->
+                        <StackPanel x:Name="PaneHost" Spacing="32">
 
                         <!-- ================= 常规 ================= -->
                         <StackPanel x:Name="PaneGeneral" Spacing="16">
@@ -246,7 +231,7 @@
                         </StackPanel>
 
                         <!-- ================= 外观 ================= -->
-                        <StackPanel x:Name="PaneAppearance" Spacing="16" Visibility="Collapsed">
+                        <StackPanel x:Name="PaneAppearance" Spacing="16">
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="主题与材质" Style="{StaticResource CardTitleStyle}" />
@@ -262,17 +247,14 @@
                                             <TextBlock Style="{StaticResource SettingDescriptionStyle}"
                                                        Text="选择浅色或深色，也可以跟随系统当前主题。" />
                                         </StackPanel>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                            <RadioButton Content="浅色" GroupName="ThemeMode" MinWidth="0"
-                                                         AutomationProperties.Name="浅色主题"
-                                                         IsChecked="{Binding IsLightTheme, Mode=TwoWay}" />
-                                            <RadioButton Content="深色" GroupName="ThemeMode" MinWidth="0"
-                                                         AutomationProperties.Name="深色主题"
-                                                         IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" />
-                                            <RadioButton Content="跟随系统" GroupName="ThemeMode" MinWidth="0"
-                                                         AutomationProperties.Name="跟随系统主题"
-                                                         IsChecked="{Binding IsAutoTheme, Mode=TwoWay}" />
-                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" MinWidth="160" VerticalAlignment="Center"
+                                                  AutomationProperties.AutomationId="ThemeCombo"
+                                                  AutomationProperties.Name="应用主题"
+                                                  SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}">
+                                            <ComboBoxItem Content="浅色" />
+                                            <ComboBoxItem Content="深色" />
+                                            <ComboBoxItem Content="跟随系统" />
+                                        </ComboBox>
                                     </Grid>
 
                                     <Border Style="{StaticResource RowDividerStyle}" />
@@ -327,8 +309,8 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- ================= 游戏与授权 ================= -->
-                        <StackPanel x:Name="PaneGame" Spacing="16" Visibility="Collapsed">
+                        <!-- ================= 游戏与入库 ================= -->
+                        <StackPanel x:Name="PaneGame" Spacing="16">
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="D 加密身份模式" Style="{StaticResource CardTitleStyle}" />
@@ -367,31 +349,6 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource SettingsCardStyle}">
-                                <StackPanel>
-                                    <TextBlock Text="好友可见性" Style="{StaticResource CardTitleStyle}" />
-                                    <Border Style="{StaticResource RowDividerStyle}" />
-                                    <Grid ColumnSpacing="20">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
-                                            <TextBlock Text="向好友显示正在玩的游戏" Style="{StaticResource SettingTitleStyle}" />
-                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
-                                                       Text="开启后，好友会在好友列表与个人资料中看到实际启动的游戏名，未拥有的入库游戏同样可见。关闭后按服务器原始状态广播；只影响好友侧显示，不影响成就与联机。该项写入内核 opensteamtool.toml 的 [presence] display，即时生效。" />
-                                        </StackPanel>
-                                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
-                                                      OnContent="已开启" OffContent="已关闭"
-                                                      AutomationProperties.Name="向好友显示正在玩的游戏"
-                                                      IsOn="{Binding PresenceBroadcastEnabled, Mode=TwoWay}" />
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-
-                        <!-- ================= 清单与来源 ================= -->
-                        <StackPanel x:Name="PaneSources" Spacing="16" Visibility="Collapsed">
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="清单按需投喂" Style="{StaticResource CardTitleStyle}" />
@@ -567,8 +524,30 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- ================= 日志与诊断 ================= -->
-                        <StackPanel x:Name="PaneLogs" Spacing="16" Visibility="Collapsed">
+                        <!-- ================= 其他 ================= -->
+                        <StackPanel x:Name="PaneOther" Spacing="16">
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="好友可见性" Style="{StaticResource CardTitleStyle}" />
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="向好友显示正在玩的游戏" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="开启后，好友会在好友列表与个人资料中看到实际启动的游戏名，未拥有的入库游戏同样可见。关闭后按服务器原始状态广播；只影响好友侧显示，不影响成就与联机。该项写入内核 opensteamtool.toml 的 [presence] display，即时生效。" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
+                                                      OnContent="已开启" OffContent="已关闭"
+                                                      AutomationProperties.Name="向好友显示正在玩的游戏"
+                                                      IsOn="{Binding PresenceBroadcastEnabled, Mode=TwoWay}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <Grid ColumnSpacing="12">
@@ -646,6 +625,7 @@
                         </StackPanel>
 
                     </StackPanel>
+                    </Grid>
                 </ScrollViewer>
             </Grid>
         </Grid>

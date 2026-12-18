@@ -23,8 +23,8 @@ public sealed partial class SettingsPage : Page
         VM = vm;
         this.DataContext = VM;
 
-        // 设置分类：宽布局用左侧栏，窄布局由 SizeChanged 切换为顶部分类下拉；默认选中「常规」
-        ShowCategory(0);
+        // 设置分类只做滚动定位：默认高亮「常规」，初始偏移为 0
+        SetCategorySelection(0);
 
         // 日志栏刷新的节流表（100ms = 最多 10 次/秒 ✗）：在 UI 线程上建 ✓，有变化才启动、刷完就停 ✓。
         // ⚠️ 必须建在下面两个 lambda **之前**：那两处会读它（字段是非空 readonly ✓，
@@ -81,9 +81,12 @@ public sealed partial class SettingsPage : Page
 
     /// <summary>页面可用宽度低于此值时收起左侧分类栏，改用顶部分类下拉（避免右侧设置项被挤窄）。</summary>
     private const double CompactLayoutThreshold = 860;
+    private const double WideRailWidth = 196;
+    private const int CategoryCount = 4;
 
     private bool _compactLayout;
     private bool _syncingCategory;
+    private int _programmaticScrollIndex = -1;
 
     private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -92,7 +95,7 @@ public sealed partial class SettingsPage : Page
         if (compact == _compactLayout) return;
         _compactLayout = compact;
 
-        RailColumn.Width = new GridLength(compact ? 0 : 212);
+        RailColumn.Width = new GridLength(compact ? 0 : WideRailWidth);
         BodyGrid.ColumnSpacing = compact ? 0 : 24;
         CategoryRail.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CategoryCombo.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
@@ -101,41 +104,90 @@ public sealed partial class SettingsPage : Page
     private void OnCategorySelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_syncingCategory) return;
-        ShowCategory(CategoryRail.SelectedIndex);
+        NavigateToCategory(CategoryRail.SelectedIndex);
     }
 
     private void OnCategoryComboSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_syncingCategory) return;
-        ShowCategory(CategoryCombo.SelectedIndex);
+        NavigateToCategory(CategoryCombo.SelectedIndex);
     }
 
-    /// <summary>切换当前显示的设置分类；两个分类入口（左侧栏 / 顶部分类下拉）互相同步。</summary>
-    private void ShowCategory(int index)
+    /// <summary>点击分类：同步两个入口并平滑滚到对应分区顶部（导航只做定位，内容一滚到底）。</summary>
+    private void NavigateToCategory(int index)
     {
         if (index < 0) index = 0;
-        if (index > 4) index = 4;
+        if (index >= CategoryCount) index = CategoryCount - 1;
+        SetCategorySelection(index);
+        ScrollToSection(index);
+    }
 
+    private void SetCategorySelection(int index)
+    {
         _syncingCategory = true;
         try
         {
             if (CategoryRail.SelectedIndex != index) CategoryRail.SelectedIndex = index;
             if (CategoryCombo.SelectedIndex != index) CategoryCombo.SelectedIndex = index;
-
-            PaneGeneral.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
-            PaneAppearance.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
-            PaneGame.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
-            PaneSources.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
-            PaneLogs.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
-
-            // 切分类后回到顶部；构造阶段 XamlRoot 尚未就绪，跳过即可
-            if (SettingsScroll.XamlRoot is not null)
-                SettingsScroll.ChangeView(null, 0, null, true);
         }
         finally
         {
             _syncingCategory = false;
         }
+    }
+
+    private FrameworkElement? GetSection(int index) => index switch
+    {
+        0 => PaneGeneral,
+        1 => PaneAppearance,
+        2 => PaneGame,
+        3 => PaneOther,
+        _ => null,
+    };
+
+    private void ScrollToSection(int index)
+    {
+        if (!IsLoaded || SettingsScroll.XamlRoot is null) return;
+        var section = GetSection(index);
+        if (section is null) return;
+
+        var y = section.TransformToVisual(PaneHost).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+        _programmaticScrollIndex = index;
+        SettingsScroll.ChangeView(null, Math.Max(0, y), null, false);   // 平滑滚动，不用瞬跳
+    }
+
+    /// <summary>滚动时反向更新导航高亮；程序化平滑滚动的中间帧不抢选中项。</summary>
+    private void OnSettingsViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
+    {
+        if (_programmaticScrollIndex >= 0)
+        {
+            if (e.IsIntermediate) return;
+            _programmaticScrollIndex = -1;
+        }
+        UpdateActiveCategoryFromScroll();
+    }
+
+    private void UpdateActiveCategoryFromScroll()
+    {
+        if (PaneHost.ActualHeight <= 0) return;
+
+        var offset = SettingsScroll.VerticalOffset;
+        var active = 0;
+        for (var i = 1; i < CategoryCount; i++)
+        {
+            var section = GetSection(i);
+            if (section is null) continue;
+            var top = section.TransformToVisual(PaneHost).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+            if (top <= offset + 24) active = i;
+            else break;
+        }
+
+        // 页面到底时最后一类可能永远到不了顶部，直接归到最后一类
+        if (SettingsScroll.ScrollableHeight > 0
+            && offset >= SettingsScroll.ScrollableHeight - 1.5)
+            active = CategoryCount - 1;
+
+        SetCategorySelection(active);
     }
 
     /// <summary>

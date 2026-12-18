@@ -335,22 +335,15 @@ public partial class SettingsViewModel : ObservableObject
         set => SetProperty(ref _manifestLuaStateText, value);
     }
 
-    public bool IsLightTheme
+    /// <summary>主题下拉的选中索引：0 浅色 / 1 深色 / 2 跟随系统（与 ThemeMode 双向对应）</summary>
+    public int ThemeIndex
     {
-        get => ThemeMode == "light";
-        set { if (value) SetTheme("light"); }
-    }
-
-    public bool IsDarkTheme
-    {
-        get => ThemeMode == "dark";
-        set { if (value) SetTheme("dark"); }
-    }
-
-    public bool IsAutoTheme
-    {
-        get => ThemeMode == "auto";
-        set { if (value) SetTheme("auto"); }
+        get => ThemeMode switch { "light" => 0, "dark" => 1, _ => 2 };
+        set
+        {
+            var mode = value switch { 0 => "light", 1 => "dark", _ => "auto" };
+            SetTheme(mode);
+        }
     }
 
     public event EventHandler? ThemeChanged;
@@ -359,9 +352,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         if (ThemeMode == mode) return;
         ThemeMode = mode;
-        OnPropertyChanged(nameof(IsLightTheme));
-        OnPropertyChanged(nameof(IsDarkTheme));
-        OnPropertyChanged(nameof(IsAutoTheme));
+        OnPropertyChanged(nameof(ThemeIndex));
         ThemeChanged?.Invoke(this, EventArgs.Empty);
     }
 
