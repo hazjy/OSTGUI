@@ -6,9 +6,9 @@
     xmlns:helpers="using:OSTGUI.Helpers"
     >
 
-    <!-- 主页仪表盘（2026-12）：页眉品牌 → 深色渐变运行状态主卡 → 四项概览 → 最近更新 + 快捷操作 → 彩蛋页脚。
+    <!-- 主页仪表盘（2026-12）：页眉字标 → 深色纯色运行状态主卡 → 四项概览 → 最近更新 + 快捷操作 → 彩蛋页脚。
          数据由 HomeViewModel 提供：状态 3 秒轮询；入库 / 修改器 / 最近更新在每次进入主页时只读本机刷新。
-         配色只用主题画刷，还有主卡这一块刻意在两套主题下都保持深色品牌底（白字），状态点与右侧徽记由 code-behind 按 StatusTone 着色。
+         配色只用主题画刷，还有主卡这一块刻意在两套主题下都保持深色纯色底（白字），状态点与右侧徽记由 code-behind 按 StatusTone 着色。
          响应式走 HomePage.ApplyResponsiveLayout（按页面实际宽度）：< 880 上下堆叠快捷操作；内容宽度不足时隐藏右侧徽记；统计卡不足 650 改 2×2。 -->
 
     <Page.Resources>
@@ -27,16 +27,14 @@
         <Grid x:Name="PageHost" Margin="40,24,40,20">
             <StackPanel x:Name="ContentRoot" MaxWidth="920" HorizontalAlignment="Stretch" Spacing="16">
 
-                <!-- 页眉：品牌标识 + 标题；右侧保留使用说明入口 -->
+                <!-- 页眉：只有品牌字标与标题，不显示 OST 应用图标；右侧保留使用说明入口 -->
                 <Grid x:Name="HeaderGrid" ColumnSpacing="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel x:Name="BrandStack" Grid.Column="0" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-                        <Image x:Name="HeaderLogo" Width="46" Height="46" VerticalAlignment="Center"
-                               AutomationProperties.Name="OSTGUI 图标" />
+                    <StackPanel x:Name="BrandStack" Grid.Column="0" Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
                         <StackPanel Spacing="1" VerticalAlignment="Center">
                             <TextBlock x:Name="HeaderTitle" Text="OSTGUI" FontSize="30" FontWeight="Bold" />
                             <TextBlock x:Name="HeaderSubtitle" Text="OpenSteamTool 可视化管理工具" FontSize="13"
@@ -58,15 +56,9 @@
                     </Button>
                 </Grid>
 
-                <!-- 运行状态主卡：品牌深色底，两套应用主题下都保持白字；色块只此一处 -->
-                <Border x:Name="HeroCard" CornerRadius="20" BorderThickness="1" BorderBrush="#26FFFFFF" Padding="26,18,18,18">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#F50D3B3B" Offset="0" />
-                            <GradientStop Color="#F5113049" Offset="0.52" />
-                            <GradientStop Color="#F51E2754" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
+                <!-- 运行状态主卡：单一深青色纯色底（不再用渐变），两套应用主题下都保持白字；色块只此一处 -->
+                <Border x:Name="HeroCard" CornerRadius="20" BorderThickness="1" BorderBrush="#26FFFFFF" Padding="26,18,18,18"
+                        Background="#FF143C4A">
 
                     <Grid x:Name="HeroInnerGrid" ColumnSpacing="10">
                         <Grid.ColumnDefinitions>

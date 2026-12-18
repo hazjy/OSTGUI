@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using OSTGUI.Services;
 using OSTGUI.ViewModels;
 
@@ -30,9 +29,6 @@ public sealed partial class HomePage : Page
         this.InitializeComponent();
         VM = vm;
         this.DataContext = VM;
-
-        // 页眉品牌图标：与「关于」弹窗同一份随包资源，必须走流式解码到 BitmapImage
-        _ = LoadHeaderLogoAsync();
 
         Loaded += HomePage_Loaded;
         Unloaded += HomePage_Unloaded;
@@ -108,29 +104,6 @@ public sealed partial class HomePage : Page
             Convert.ToByte(hex.Substring(6, 2), 16)));
     }
 
-    private async Task LoadHeaderLogoAsync()
-    {
-        try
-        {
-            var path = Path.Combine(AppContext.BaseDirectory, "Assets", "logo-512.png");
-            if (!File.Exists(path))
-            {
-                LogService.Diag($"主页：图标缺失（{path}）");
-                return;
-            }
-
-            var bytes = await File.ReadAllBytesAsync(path);
-            var bitmap = new BitmapImage();
-            using var stream = new MemoryStream(bytes);   // 必须活到 SetSourceAsync 完成
-            await bitmap.SetSourceAsync(stream.AsRandomAccessStream());
-            HeaderLogo.Source = bitmap;
-        }
-        catch (Exception ex)
-        {
-            LogService.Diag($"主页：图标加载失败 {ex.GetType().Name}：{ex.Message}");
-        }
-    }
-
     // ==================== 响应式排版 ====================
 
     private void HomePage_SizeChanged(object sender, SizeChangedEventArgs e) => ApplyResponsiveLayout(ActualWidth);
@@ -177,11 +150,9 @@ public sealed partial class HomePage : Page
         // 徽记收起后 Auto 列宽为 0，但 Grid.ColumnSpacing 仍会扣掉 10：极窄时按钮会被这 10 像素的隐形列距裁掉右边缘
         HeroInnerGrid.ColumnSpacing = showHeroArt ? 10 : 0;
 
-        // 页眉：侧栏拉宽后优先保住品牌标题与入口的可点面积，再逐步收起说明文字与图标
+        // 页眉：侧栏拉宽后优先保住字标题与入口的可点面积，再逐步收起说明文字与图标（页眉本来就不显示应用图标）
         bool fullHeader = contentWidth >= 300;
-        HeaderLogo.Visibility = fullHeader ? Visibility.Visible : Visibility.Collapsed;
         HeaderSubtitle.Visibility = fullHeader ? Visibility.Visible : Visibility.Collapsed;
-        BrandStack.Spacing = fullHeader ? 14 : 0;
         HeaderTitle.FontSize = fullHeader ? 30 : contentWidth >= 220 ? 22 : 20;
         bool helpWithText = contentWidth >= 400;
         HeaderHelpText.Visibility = helpWithText ? Visibility.Visible : Visibility.Collapsed;
