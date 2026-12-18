@@ -14,6 +14,12 @@ namespace OSTGUI;
 public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 {
     private readonly MainViewModel _mainVM;
+
+    /// <summary>窗口进入系统级移动/缩放循环（WM_ENTERSIZEMOVE）时触发；只有交互式拖拽会走这里。</summary>
+    public event EventHandler? WindowSizeMoveStarted;
+
+    /// <summary>窗口退出移动/缩放循环（WM_EXITSIZEMOVE）时触发。</summary>
+    public event EventHandler? WindowSizeMoveEnded;
     // 页面实例复用交给 Frame 的原生缓存（各页 XAML 里 NavigationCacheMode="Enabled"），
     // 不再自己维护一份 Dictionary<string, Page>（那套还会绕过 Frame 的导航过渡）
 
@@ -208,6 +214,8 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     private const int MinWindowHeight = 560;
     private const int GwlWndProc = -4;
     private const uint WmGetMinMaxInfo = 0x0024;
+    private const uint WmEnterSizeMove = 0x0231;
+    private const uint WmExitSizeMove = 0x0232;
     private const uint SwpNoMove = 0x0002;
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
@@ -281,6 +289,14 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
                 mmi.PtMinTrackSize.X = ScaleLogical(MinWindowWidth, dpi);
                 mmi.PtMinTrackSize.Y = ScaleLogical(MinWindowHeight, dpi);
                 Marshal.StructureToPtr(mmi, lParam, false);
+            }
+            else if (msg == WmEnterSizeMove)
+            {
+                WindowSizeMoveStarted?.Invoke(this, EventArgs.Empty);
+            }
+            else if (msg == WmExitSizeMove)
+            {
+                WindowSizeMoveEnded?.Invoke(this, EventArgs.Empty);
             }
         }
         catch { }

@@ -36,6 +36,19 @@ public sealed partial class SettingsPage : Page
         _logRefreshTimer.IsRepeating = true;
         _logRefreshTimer.Tick += (_, _) => FlushLogsText();
 
+        // 拖动窗口期间不逐帧改栏宽：停手 100ms 后再按最终宽度收敛一次，避免每帧两次布局
+        _resizeSettleTimer = DispatcherQueue.CreateTimer();
+        _resizeSettleTimer.Interval = TimeSpan.FromMilliseconds(100);
+        _resizeSettleTimer.IsRepeating = false;
+        _resizeSettleTimer.Tick += (_, _) =>
+        {
+            _resizeSettleTimer.Stop();
+            if (_inSizeMove) return;
+            ApplyResponsiveLayout(_pendingRootWidth);
+            SettingsRoot.UpdateLayout();
+            UpdateActiveCategoryFromScroll();
+        };
+
         // ── 页面级订阅一律走 Loaded/Unloaded 成对（2026-09-27）──────────────────────────
         // 这几个事件源是**单例/静态**的（`LogService.Logs` 是静态集合、VM 是单例）✗：
         // 在构造函数里订阅 = 静态对象把**页面实例**永久钉住 ✗（页面再也回收不掉 ✓）。
@@ -47,6 +60,13 @@ public sealed partial class SettingsPage : Page
             VM.ThemeChanged += OnThemeChanged;
             VM.BackdropChanged -= OnBackdropChanged;
             VM.BackdropChanged += OnBackdropChanged;
+            if (App.MainWindow is MainWindow mainWindow)
+            {
+                mainWindow.WindowSizeMoveStarted -= OnWindowSizeMoveStarted;
+                mainWindow.WindowSizeMoveStarted += OnWindowSizeMoveStarted;
+                mainWindow.WindowSizeMoveEnded -= OnWindowSizeMoveEnded;
+                mainWindow.WindowSizeMoveEnded += OnWindowSizeMoveEnded;
+            }
             // 监听日志变更，自动更新 LogsText 并滚动到底部。
             // 必须全面防御：LogService.AddLog 可能来自任意线程（经 DispatcherQueue 封送），
             // 本处理器抛出的异常会反向炸进日志调用方，掩盖真实错误
@@ -68,6 +88,19 @@ public sealed partial class SettingsPage : Page
             VM.BackdropChanged -= OnBackdropChanged;
             LogService.Logs.CollectionChanged -= OnLogsChanged;
             _logRefreshTimer.Stop();     // 离开页面就不再重算日志栏（重算代价固定，但没必要付 ✗）
+            _resizeSettleTimer.Stop();
+            if (App.MainWindow is MainWindow mainWindow)
+            {
+                mainWindow.WindowSizeMoveStarted -= OnWindowSizeMoveStarted;
+                mainWindow.WindowSizeMoveEnded -= OnWindowSizeMoveEnded;
+            }
+            _inSizeMove = false;
+            if (_resizePreviewActive)
+            {
+                _resizePreviewActive = false;
+                ResizeSkeleton.Visibility = Visibility.Collapsed;
+                SettingsScroll.Visibility = Visibility.Visible;
+            }
         };
     }
 
@@ -75,6 +108,7 @@ public sealed partial class SettingsPage : Page
     /// 日志栏刷新表（见构造里的说明）
     /// </summary>
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _logRefreshTimer;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _resizeSettleTimer;
 
     /// <summary>有未刷新的日志变更（跨线程只写这个 bool ✓ 有意的良性竞态：最差多排一次 UI 回调）</summary>
     private volatile bool _logDirty;
@@ -97,17 +131,78 @@ public sealed partial class SettingsPage : Page
     private int _programmaticScrollIndex = -1;
     private bool _searchNoResults;
     private bool _suppressSearchTextChanged;
+    private double _pendingRootWidth;
+    private bool _hasAppliedResponsiveLayout;
+    private bool _inSizeMove;
+    private bool _resizePreviewActive;
 
     // 荧光笔黄底 + 深色字：深/浅主题下都清晰，且与强调色区分
     private static readonly SolidColorBrush SearchHighlightBackground = new(Windows.UI.Color.FromArgb(255, 255, 228, 92));
     private static readonly SolidColorBrush SearchHighlightForeground = new(Windows.UI.Color.FromArgb(255, 32, 26, 0));
 
+    private void OnWindowSizeMoveStarted(object? sender, EventArgs e)
+    {
+        _inSizeMove = true;
+        _resizeSettleTimer.Stop();
+    }
+
+    private void OnWindowSizeMoveEnded(object? sender, EventArgs e)
+    {
+        _inSizeMove = false;
+        if (!_resizePreviewActive) return;
+
+        _resizePreviewActive = false;
+        ResizeSkeleton.Visibility = Visibility.Collapsed;
+        SettingsScroll.Visibility = Visibility.Visible;
+        ApplyResponsiveLayout(_pendingRootWidth);
+        SettingsRoot.UpdateLayout();
+        UpdateActiveCategoryFromScroll();
+    }
+
     private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (e.NewSize.Width <= 0) return;
-        var compact = e.NewSize.Width < CompactLayoutThreshold;
-        RailColumn.Width = new GridLength(compact ? 0 : ComputeRailWidth(e.NewSize.Width));
-        BodyGrid.ColumnSpacing = compact ? 0 : RailGap;
+        _pendingRootWidth = e.NewSize.Width;
+
+        // 首次布局立即按当前页面宽度算一次；之后窗口拖动/缩放只记录目标宽度，
+        // 等停手 100ms 再一次性更新栏宽和紧凑状态（逐帧改 GridLength 会多触发一轮整页布局）
+        if (!_hasAppliedResponsiveLayout)
+        {
+            _hasAppliedResponsiveLayout = true;
+            ApplyResponsiveLayout(_pendingRootWidth);
+            return;
+        }
+
+        // 交互式拖动窗口边框：内容区换成三块轻量骨架，只让骨架随窗口重排，
+        // 避免整页卡片的换行文字逐帧重排；松手（WM_EXITSIZEMOVE）后立即恢复真实内容。
+        if (_inSizeMove)
+        {
+            if (!_resizePreviewActive)
+            {
+                _resizePreviewActive = true;
+                _resizeSettleTimer.Stop();
+                SettingsScroll.Visibility = Visibility.Collapsed;
+                ResizeSkeleton.Visibility = Visibility.Visible;
+            }
+            ApplyResponsiveLayout(_pendingRootWidth);
+            return;
+        }
+
+        if (_resizeSettleTimer is null) { ApplyResponsiveLayout(_pendingRootWidth); return; }
+        _resizeSettleTimer.Stop();
+        _resizeSettleTimer.Start();
+    }
+
+    /// <summary>把响应式布局落到控件：导航栏宽、栏间距、宽/窄模式切换。值没变就不碰属性，避免无谓失效。</summary>
+    private void ApplyResponsiveLayout(double rootWidth)
+    {
+        if (rootWidth <= 0) return;
+        var compact = rootWidth < CompactLayoutThreshold;
+        var railWidth = compact ? 0 : ComputeRailWidth(rootWidth);
+        var spacing = compact ? 0 : RailGap;
+
+        if (Math.Abs(RailColumn.Width.Value - railWidth) > 0.01) RailColumn.Width = new GridLength(railWidth);
+        if (Math.Abs(BodyGrid.ColumnSpacing - spacing) > 0.01) BodyGrid.ColumnSpacing = spacing;
 
         if (compact != _compactLayout)
         {
@@ -196,6 +291,9 @@ public sealed partial class SettingsPage : Page
     /// <summary>滚动时反向更新导航高亮；程序化平滑滚动的中间帧不抢选中项。</summary>
     private void OnSettingsViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
+        // 拖动窗口时滚动条会随视口变化反复触发 ViewChanged；等缩放收敛后再更新高亮
+        if (_resizeSettleTimer?.IsRunning == true) return;
+
         if (_programmaticScrollIndex >= 0)
         {
             if (e.IsIntermediate) return;

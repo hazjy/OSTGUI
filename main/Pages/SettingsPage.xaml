@@ -681,6 +681,20 @@
                     </StackPanel>
                     </Grid>
                 </ScrollViewer>
+
+                <!-- 拖动窗口边框时显示的轻量骨架：交互缩放期间收起整页卡片，仅这三块随窗口重排 -->
+                <StackPanel x:Name="ResizeSkeleton" Grid.Row="1" Visibility="Collapsed"
+                            Spacing="16" VerticalAlignment="Top" Padding="0,2,0,0">
+                    <Border Height="190" CornerRadius="8" Opacity="0.65"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" />
+                    <Border Height="180" CornerRadius="8" Opacity="0.55"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" />
+                    <Border Height="140" CornerRadius="8" Opacity="0.45"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" />
+                </StackPanel>
             </Grid>
         </Grid>
     </Grid>
