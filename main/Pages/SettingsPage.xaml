@@ -39,11 +39,6 @@
             <Setter Property="Background" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
             <Setter Property="Margin" Value="0,14" />
         </Style>
-        <Style x:Key="CategoryTitleStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="24" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
     </Page.Resources>
 
     <Grid x:Name="SettingsRoot" Padding="40,32,40,32" RowSpacing="20" SizeChanged="OnPageSizeChanged">
@@ -66,7 +61,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- 左侧分类（宽布局）：一行一个类别，图标 + 名称 + 范围提示 -->
+            <!-- 左侧分类（宽布局）：一行一个类别，图标 + 名称 -->
             <ListView x:Name="CategoryRail"
                       Grid.Column="0"
                       SelectionMode="Single"
@@ -88,11 +83,7 @@
                             <FontIcon Glyph="&#xE713;" FontSize="15"
                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                            <TextBlock Text="常规" FontSize="14" FontWeight="SemiBold" />
-                            <TextBlock Text="启动、通知与路径" FontSize="11"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="常规" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
                 <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryAppearance">
@@ -106,11 +97,7 @@
                             <FontIcon Glyph="&#xE790;" FontSize="15"
                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                            <TextBlock Text="外观" FontSize="14" FontWeight="SemiBold" />
-                            <TextBlock Text="主题、材质与侧边栏" FontSize="11"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="外观" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
                 <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryGame">
@@ -124,11 +111,7 @@
                             <FontIcon Glyph="&#xEA18;" FontSize="15"
                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                            <TextBlock Text="游戏与授权" FontSize="14" FontWeight="SemiBold" />
-                            <TextBlock Text="D 加密与好友显示" FontSize="11"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="游戏与授权" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
                 <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategorySources">
@@ -142,11 +125,7 @@
                             <FontIcon Glyph="&#xE895;" FontSize="15"
                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                            <TextBlock Text="清单与来源" FontSize="14" FontWeight="SemiBold" />
-                            <TextBlock Text="清单源与请求码源" FontSize="11"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="清单与来源" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
                 <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryLogs">
@@ -160,11 +139,7 @@
                             <FontIcon Glyph="&#xE8A5;" FontSize="15"
                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                            <TextBlock Text="日志与诊断" FontSize="14" FontWeight="SemiBold" />
-                            <TextBlock Text="日志查看与数据目录" FontSize="11"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="日志与诊断" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
             </ListView>
@@ -204,14 +179,6 @@
 
                         <!-- ================= 常规 ================= -->
                         <StackPanel x:Name="PaneGeneral" Spacing="16">
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="常规" Style="{StaticResource CategoryTitleStyle}" />
-                                <TextBlock Text="启动行为、通知提示与 Lua 配置位置。"
-                                           FontSize="13"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
-
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="启动与通知" Style="{StaticResource CardTitleStyle}" />
@@ -280,14 +247,6 @@
 
                         <!-- ================= 外观 ================= -->
                         <StackPanel x:Name="PaneAppearance" Spacing="16" Visibility="Collapsed">
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="外观" Style="{StaticResource CategoryTitleStyle}" />
-                                <TextBlock Text="应用主题、窗口材质与侧边导航栏宽度。"
-                                           FontSize="13"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
-
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="主题与材质" Style="{StaticResource CardTitleStyle}" />
@@ -370,14 +329,6 @@
 
                         <!-- ================= 游戏与授权 ================= -->
                         <StackPanel x:Name="PaneGame" Spacing="16" Visibility="Collapsed">
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="游戏与授权" Style="{StaticResource CategoryTitleStyle}" />
-                                <TextBlock Text="D 加密游戏使用的 Steam 身份，以及好友侧的游戏可见性。"
-                                           FontSize="13"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
-
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="D 加密身份模式" Style="{StaticResource CardTitleStyle}" />
@@ -441,14 +392,6 @@
 
                         <!-- ================= 清单与来源 ================= -->
                         <StackPanel x:Name="PaneSources" Spacing="16" Visibility="Collapsed">
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="清单与来源" Style="{StaticResource CategoryTitleStyle}" />
-                                <TextBlock Text="入库清单的获取来源，以及内核运行时请求清单码的来源。"
-                                           FontSize="13"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
-
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <TextBlock Text="清单按需投喂" Style="{StaticResource CardTitleStyle}" />
@@ -626,14 +569,6 @@
 
                         <!-- ================= 日志与诊断 ================= -->
                         <StackPanel x:Name="PaneLogs" Spacing="16" Visibility="Collapsed">
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="日志与诊断" Style="{StaticResource CategoryTitleStyle}" />
-                                <TextBlock Text="查看本次运行的日志，管理日志保留策略与本地数据目录。"
-                                           FontSize="13"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           TextWrapping="Wrap" />
-                            </StackPanel>
-
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
                                     <Grid ColumnSpacing="12">
