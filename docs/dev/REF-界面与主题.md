@@ -1,7 +1,7 @@
 # REF-界面与主题（GUI 侧）
 
-> 何时读：改显示效果三档、主页仪表盘、设置页布局 / 搜索 / 缩放，或核对背景采样色值时。
-> 管什么：显示效果三档（无 / 云母 / 亚克力）实测、主题下拉、主页仪表盘布局 / 响应式与设置页布局 / 搜索 / 拖拽缩放实现事实。
+> 何时读：改显示效果三档、主页工作台、设置页布局 / 搜索 / 缩放，或核对背景采样色值时。
+> 管什么：显示效果三档（无 / 云母 / 亚克力）实测、主题下拉、主页白色 SVG 图标 / 状态条 / 游戏库紧凑列表 / 响应式与设置页布局 / 搜索 / 拖拽缩放实现事实。
 > 不写什么：「关于」弹窗的实现见 `main/Views/AboutView.xaml` 头注释与 `MainWindow.NavAbout_Tapped`；UI 偏好与尺寸不记。
 
 ## 显示效果（无 / 云母 / 亚克力）实测
@@ -34,16 +34,17 @@
 - **非交互尺寸变化**：由 100ms 防抖定时器在停手后一次性 `ApplyResponsiveLayout`（栏宽 / 间距没变不写属性），防抖期间 `OnSettingsViewChanged` 不更新高亮。
 - **实测**（本机 AOT，150 步 × 12ms 脚本缩放循环）：整页逐帧重排约 31–33 ms CPU/步；防抖后同量级；交互骨架预览约 13 ms/步，低于 60fps 的 16.7ms 帧预算。
 
-## 主页仪表盘（2026-12）
+## 主页工作台（2026-12）
 
-- **结构**：页眉品牌（`logo-512.png` 流式解码到 `BitmapImage`）→ 深色渐变状态主卡 → 四张概览卡 → 最近更新 + 快捷操作 → 低调的彩蛋页脚；宽布局内容 `MaxWidth=920` 居中。主卡在两套应用主题下都是深色底白字，是页面唯一的彩色大色块；其余卡片、文字、图标底全部用 `ThemeResource`。
-- **状态**：`HomeViewModel.ActivateAsync` 立即检查并启动 3 秒 `DispatcherQueueTimer`，`Deactivate` 停表并递增快照版本丢弃在途刷新；`MainViewModel` 不再持有状态轮询。就绪 = Steam 目录有效且两个内核 DLL 齐全，Steam 未运行仍算就绪；未就绪时主卡强调按钮改为「查看安装说明」。状态点与右侧徽记按 `StatusTone`（ready / caution / error）在 code-behind 着色，主卡右侧徽记仅装饰、不参与命中测试。
+- **结构**：页眉只有「OSTGUI」字标与「使用说明」，不再加载 `logo-512.png`（该资源仅留给「关于」弹窗）→ 标准主题卡片上的紧凑运行状态条 → 左侧「游戏库」（标题下摘要 + 最近改动紧凑列表）与右侧「快捷操作」（单张分组卡四行入口）→ 低对比度彩蛋页脚；宽布局内容 `MaxWidth=920` 居中。已移除早先的渐变主卡、同心轨道插画、大口号、第二按钮与四张同构统计卡；两套应用主题都只用 `ThemeResource` 卡片与文字画刷，只有状态点和唯一的 `AccentButtonStyle` 操作带强调色。
+- **白色线条图标**：`main/Assets/Icons/*.svg` 是 24×24 网格、1.8 描边、圆头圆角的纯白线描 SVG（`status-ready` / `status-alert` / `library` / `award` / `wrench` / `globe` 共 6 枚）；csproj 以 `Content` 复制到输出与发布目录，XAML 用 `SvgImageSource UriSource="ms-appx:///Assets/Icons/*.svg"` 读取。所有图标统一放在 `HomeInkTileBrush`（`#FF2B3038` 中性石墨，不带蓝）圆角底上：状态条 54→内图标 26，快捷入口 30→内图标 16。白色是按用户要求先试的统一图标色，两套主题都不随文字反色。
+- **状态结论与事实行**：`DescribeHealth(hasSteam, injected, running)` 只产出色调 / 结论 / 主操作：就绪 = 目录有效且两个 DLL 齐全（Steam 未运行仍算就绪），结论「环境就绪」、按钮「搜索入库」；缺 DLL 为 caution「缺少关键 DLL」；无目录为 error「未发现 Steam」；未就绪时主操作改为「查看安装说明」。`BuildStatusFacts` 单独拼一行可测事实：「Steam 运行中/未运行 · 关键 DLL 已注入/未注入 · 内核版本 x.y.z」，未注入或版本未知时不拼内核段；路径行仅在 `HasSteamPath` 时显示。
+- **轮询与着色**：`HomeViewModel.ActivateAsync` 立即检查并启动 3 秒 `DispatcherQueueTimer`，`Deactivate` 停表并递增快照版本丢弃在途刷新；`MainViewModel` 不持有状态轮询。`StatusTone` 触发 code-behind 只改两处：状态点颜色（ready 深 `#34D399` / 浅 `#059669`，caution 深 `#FBBF24` / 浅 `#D97706`，error 深 `#F87171` / 浅 `#DC2626`，深浅由 `ThemeColorHelper.IsDarkTheme` 判断）与状态 SVG（ready → `status-ready.svg`，caution / error → `status-alert.svg`）；图标本身始终纯白。
 - **内核版本**：仅进入主页时强制重读已部署 `OpenSteamTool.dll` 的文件版本；3 秒轮询只在目录 / 注入状态变化时重读。这样在设置页原地覆盖新版 DLL 后返回主页能立刻刷新版本号，又不必每 3 秒读一次版本资源。
-- **概览快照**：入库计数与最近更新来自 `LibraryScanner.ScanLibraryAsync`，修改器计数来自 `TrainerBindingService.Load`（`Task.Run`）；不绑定 `LibraryViewModel` 的可变集合，不触发补名、搜索过滤或主题重扫联动。名称只查 `GameNameCacheService` 本地缓存；封面只读 `CoverImageService.CacheDir\<appid>.jpg`，缺失显示占位图标，不在主页下载或迁移。读不到 / 读取中显示 `…` 或 `—`，不先闪 0。
-- **最近更新**：`PickRecentGames` 跳过 `AppID == "N/A"` 的合成条目与 `LastModified == default` 的 `steamtools.lua` 引用条目，只按 Lua 文件修改时间倒序取前三款主游戏；卡片日期取文件修改时间的月日，不代表入库时间。没有可展示条目时显示同高空卡片与说明文案。
-- **最近更新卡宽**：`ItemsRepeater` 用 `UniformGridLayout ItemsStretch=Fill` 自动分列，但窗口极窄时布局会按内容期望宽度撑破容器；`HomePage.UpdateRecentCardWidths` 按与布局一致的列数公式（最小宽 150、间距 12、最多 3 列）显式写每张卡宽度（`ElementPrepared` / `RecentPanel.SizeChanged`），默认宽屏无感，窄页面右边缘不被裁掉。
-- **响应式**：按 `ScrollViewer.ViewportWidth` 与 `Page.ActualWidth` 两者的较小值分级（竖向滚动条出现时真正可用宽度是前者，直接用 `Page.ActualWidth` 会高估一条滚动条）：页面 `<880` 快捷操作移到最近更新下方、两者跨两列；可用宽 `<700` 收起主卡右侧徽记并把 `HeroInnerGrid.ColumnSpacing` 置 0（否则隐藏的 Auto 列仍扣 10 像素）；`<360` 主卡四边内边距收到 16 并缩小标题，`<320` 两枚按钮（`MinWidth=120`）改上下排；页眉 `<400` 使用说明只留图标（保留 Tooltip 与无障碍名），`<300` 只留标题，`<220` 隐藏说明按钮；概览卡 `≥650` 四列、`≥380` 两列、更窄单列，行定义随列数增删，空行不占 `RowSpacing`。
-- **自检**：`HomeViewModel.SelfCheck` 挂在 `--trainer-selftest` 链路，覆盖三种环境状态的文案 / 色调 / 主操作、入库与修改器摘要（含越界夹取）、最近更新排序、跳过合成配置与无文件时间条目。
+- **概览快照**：`LibraryScanner.ScanLibraryAsync` 供总数与最近条目，`TrainerBindingService.Load`（`Task.Run`）供绑定数；不绑定 `LibraryViewModel` 的可变集合，不触发补名、搜索过滤或主题重扫联动。摘要由 `SummarizeLibrary` 拼成「共 N 款 · 自动更新 X · 固定版本 Y」，空库为「还没有入库游戏」；修改器摘要由 `SummarizeTrainers` 挂在快捷入口「修改器」行尾（已启用 N 项 / 已启用 X / Y 项 / 尚未绑定修改器）。名称只查 `GameNameCacheService`；封面只读 `CoverImageService.CacheDir\<appid>.jpg`，缺失显示中性占位图标，不在主页下载或迁移。读不到 / 读取中给文字状态，不先闪 0。
+- **最近更新列表**：`PickRecentGames` 跳过 `AppID == "N/A"` 的合成条目与 `LastModified == default` 的 `steamtools.lua` 引用条目，只按 Lua 文件修改时间倒序取前三款主游戏。每行是 124×58 圆角缩略图（≈460×215 比例）+ 名称 + 版本模式徽标 + AppID，右侧为文件修改月日（不代表入库时间）；`ItemsRepeater` 纵向默认 StackLayout，无封面墙、无自定义列宽计算。无可展示条目时在同一张 `MinHeight=222` 卡片内居中显示说明。
+- **响应式**：`ApplyResponsiveLayoutCore` 取 `HomeScroll.ViewportWidth` 与 `Page.ActualWidth` 的较小值作为可用宽（有竖向滚动条时前者才是实际可排版宽度），页面 `SizeChanged` 与 `PageHost.SizeChanged` 都触发，`_inResponsiveLayout` 防重入；只改布局属性、不重扫数据。页面 `<880` 时 `QuickPanel` 移到游戏库下方并跨两列、`LowerGrid.RowSpacing=24`，两者仍限宽 620；内容宽 `<760` 唯一主按钮由右侧移到文字下方左对齐（`StatusGrid.RowSpacing=14`）；`<360` 状态卡内边距收到 16、标题字号 20；`<300` 收起状态图标、文字与按钮改跨三列且 `StatusGrid.ColumnSpacing=0`；页眉 `<400` 使用说明只留信息图标（保留 Tooltip 与无障碍名）、`<300` 只留标题、`<220` 隐藏说明按钮；内容宽 `<240` 隐藏「全部游戏」（左侧导航与快捷「入库管理」仍可达）。
+- **自检**：`HomeViewModel.SelfCheck` 挂在 `--trainer-selftest`，覆盖三种环境状态的色调 / 结论 / 主操作、事实行（含未注入不显示版本、版本未知不拼空段）、库与修改器摘要（含越界夹取）、最近更新排序与过滤（跳过合成配置与无文件时间条目）。
 
 ## 相关（只是指路，不在此展开）
 

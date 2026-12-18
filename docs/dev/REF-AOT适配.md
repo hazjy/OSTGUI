@@ -8,7 +8,7 @@
 - 被 XAML 绑定的成员一律手写普通属性 / 命令（`set => SetProperty(...)`），源生成的 `[ObservableProperty]` / `[RelayCommand]` 不生效；18 个绑定源类已加 `[WinRT.GeneratedBindableCustomProperty]`，`ViewModels/` 已归零。后果：不报错、属性恒为默认值。
 
 ## 二、集合属性声明 IList<T>
-- 属性声明类型写 `IList<T>`（WinRT 内建映射 `IVector<T>`），字段仍用 `ObservableCollection<T>`。后果：否则 `ItemsSource` 赋值抛 `E_INVALIDARG` 崩溃（闭合泛型没进 `WinRTGlobalVtableLookup.g.cs`）。已改：`SearchResults` / `LibraryItems` / `Games` / `VisibleRows` / `Items` / `Bindings` / `LocalItems` / `VisibleSources` / `RecentGames`（主页最近更新，整体替换集合）。
+- 属性声明类型写 `IList<T>`（WinRT 内建映射 `IVector<T>`），字段仍用 `ObservableCollection<T>`。后果：否则 `ItemsSource` 赋值抛 `E_INVALIDARG` 崩溃（闭合泛型没进 `WinRTGlobalVtableLookup.g.cs`）。已改：`SearchResults` / `LibraryItems` / `Games` / `VisibleRows` / `Items` / `Bindings` / `LocalItems` / `VisibleSources` / `RecentGames`（主页游戏库最近改动列表，整体替换集合）。
 
 ## 三、XAML 对象转投影类型失败
 - 需要转换时用 `WinRT.CastExtensions.As<T>()`；只判存在性时只判 null、不做 `is` / `as`。后果：硬转抛 `InvalidCastException`，`is` / `as` 静默判负走 else（表现为功能没反应）。实例：`Resources["MoreMenu"]`、`card.RenderTransform is ScaleTransform`（已改成只判 null + `??=`）。
