@@ -10,8 +10,8 @@
     <Page.Resources>
         <helpers:BoolToVisibilityConverter x:Key="BoolToVis" />
 
-        <!-- 设置页的视觉骨架：卡片 + 行式设置项。
-             左侧分类（宽布局）或顶部下拉（窄布局）负责信息架构，右侧只呈现当前分类，避免长滚动。 -->
+        <!-- 设置页的视觉骨架：卡片 + 行式设置项，一滚到底，左侧分类只做定位。
+             三个文字样式带 Tag=search：搜索时由 code-behind 收集并做黄色荧光笔高亮。 -->
         <Style x:Key="SettingsCardStyle" TargetType="Border">
             <Setter Property="Padding" Value="20,16" />
             <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
@@ -23,16 +23,19 @@
             <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Tag" Value="search" />
         </Style>
         <Style x:Key="SettingTitleStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Tag" Value="search" />
         </Style>
         <Style x:Key="SettingDescriptionStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Tag" Value="search" />
         </Style>
         <Style x:Key="RowDividerStyle" TargetType="Border">
             <Setter Property="Height" Value="1" />
@@ -47,10 +50,25 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- 页眉：沿用其它页的 32 号标题 -->
-        <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Text="设置" FontSize="32" FontWeight="Bold" />
-        </StackPanel>
+        <!-- 页眉：左侧 32 号标题，右侧搜索框与标题同一水平线 -->
+        <Grid Grid.Row="0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="设置" FontSize="32" FontWeight="Bold" VerticalAlignment="Center" />
+            <TextBlock x:Name="SearchSummaryText" Grid.Column="1" VerticalAlignment="Center"
+                       AutomationProperties.AutomationId="SearchSummaryText"
+                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Visibility="Collapsed" />
+            <AutoSuggestBox x:Name="SettingsSearchBox" Grid.Column="2"
+                            Width="300" VerticalAlignment="Center"
+                            PlaceholderText="搜索设置项" QueryIcon="Find"
+                            AutomationProperties.AutomationId="SettingsSearchBox"
+                            AutomationProperties.Name="搜索设置项"
+                            TextChanged="OnSettingsSearchTextChanged" />
+        </Grid>
 
         <Grid x:Name="BodyGrid" Grid.Row="1" ColumnSpacing="24">
             <Grid.ColumnDefinitions>
@@ -69,7 +87,7 @@
                       VerticalAlignment="Top"
                       AutomationProperties.AutomationId="SettingsCategoryRail"
                       AutomationProperties.Name="设置分类">
-                <ListViewItem HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryGeneral">
+                <ListViewItem x:Name="RailGeneral" HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryGeneral">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -83,7 +101,7 @@
                         <TextBlock Grid.Column="1" Text="常规" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
-                <ListViewItem HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryAppearance">
+                <ListViewItem x:Name="RailAppearance" HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryAppearance">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -97,7 +115,7 @@
                         <TextBlock Grid.Column="1" Text="外观" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
-                <ListViewItem HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryGame">
+                <ListViewItem x:Name="RailGame" HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryGame">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -111,7 +129,7 @@
                         <TextBlock Grid.Column="1" Text="游戏与入库" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Grid>
                 </ListViewItem>
-                <ListViewItem HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryOther">
+                <ListViewItem x:Name="RailOther" HorizontalContentAlignment="Stretch" Padding="8,6" AutomationProperties.AutomationId="SettingsCategoryOther">
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -141,10 +159,10 @@
                           SelectionChanged="OnCategoryComboSelectionChanged"
                           AutomationProperties.AutomationId="SettingsCategoryCombo"
                           AutomationProperties.Name="设置分类">
-                    <ComboBoxItem Content="常规" />
-                    <ComboBoxItem Content="外观" />
-                    <ComboBoxItem Content="游戏与入库" />
-                    <ComboBoxItem Content="其他" />
+                    <ComboBoxItem x:Name="ComboGeneral" Content="常规" />
+                    <ComboBoxItem x:Name="ComboAppearance" Content="外观" />
+                    <ComboBoxItem x:Name="ComboGame" Content="游戏与入库" />
+                    <ComboBoxItem x:Name="ComboOther" Content="其他" />
                 </ComboBox>
 
                 <ScrollViewer x:Name="SettingsScroll"
@@ -397,13 +415,13 @@
                                                             </Grid.ColumnDefinitions>
                                                             <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
                                                                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
+                                                                    <TextBlock Text="{Binding Name}" Tag="search" FontSize="14" FontWeight="SemiBold" />
                                                                     <!-- 只有按 depot+gid 点播的清单源才有这个标记 -->
                                                                     <Border CornerRadius="4" Padding="6,1"
                                                                             Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                                                                             VerticalAlignment="Center"
                                                                             Visibility="{Binding PerDepotFetch, Converter={StaticResource BoolToVis}}">
-                                                                        <TextBlock Text="按 depot 点播" FontSize="11"
+                                                                        <TextBlock Text="按 depot 点播" Tag="search" FontSize="11"
                                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                                                     </Border>
                                                                 </StackPanel>
@@ -446,7 +464,7 @@
 
                                                         <StackPanel Spacing="6"
                                                                     Visibility="{Binding RequiresToken, Converter={StaticResource BoolToVis}}">
-                                                            <TextBlock Text="API Key / Token" FontSize="12"
+                                                            <TextBlock Text="API Key / Token" Tag="search" FontSize="12"
                                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                                             <Grid ColumnSpacing="8">
                                                                 <Grid.ColumnDefinitions>
@@ -478,10 +496,9 @@
                                     <TextBlock Margin="0,4,0,0"
                                                Style="{StaticResource SettingDescriptionStyle}"
                                                Text="内核运行时向这些源获取清单请求码，按顺序逐级尝试，任一成功即使用。全部关闭时生成短路版 manifest.lua，不再注入请求码。更改实时生效，无需重启 Steam。" />
-                                    <TextBlock Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
-                                               Foreground="{ThemeResource SystemFillColorCautionBrush}">
-                                        <Run Text="更改会覆盖原有 manifest.lua，请记得备份。" />
-                                    </TextBlock>
+                                    <TextBlock Margin="0,4,0,0" Style="{StaticResource SettingDescriptionStyle}"
+                                               Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                               Text="更改会覆盖原有 manifest.lua，请记得备份。" />
                                     <TextBlock Margin="0,4,0,0" Text="{Binding ManifestLuaStateText}"
                                                Style="{StaticResource SettingDescriptionStyle}" />
 
@@ -499,7 +516,7 @@
                                                         </Grid.ColumnDefinitions>
                                                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10"
                                                                     VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
+                                                            <TextBlock Text="{Binding Name}" Tag="search" FontSize="14" FontWeight="SemiBold" />
                                                             <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                                                 <TextBlock Text="连通性：" FontSize="11"
                                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -622,6 +639,20 @@
                                     </Grid>
                                 </StackPanel>
                             </Border>
+                        </StackPanel>
+
+                        <!-- 搜索无结果时的空状态（仅搜索过滤后无卡片匹配时显示） -->
+                        <StackPanel x:Name="SearchEmptyState" Visibility="Collapsed"
+                                    HorizontalAlignment="Center" Spacing="8" Margin="0,56,0,40">
+                            <FontIcon Glyph="&#xE721;" FontSize="32"
+                                      Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            <TextBlock Text="未找到匹配的设置项" FontSize="16" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="请尝试其他关键词，或清除搜索查看全部设置。"
+                                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       HorizontalAlignment="Center" TextWrapping="Wrap" />
+                            <Button Content="清除搜索" Click="ClearSettingsSearch_Click"
+                                    HorizontalAlignment="Center" Margin="0,8,0,0" />
                         </StackPanel>
 
                     </StackPanel>

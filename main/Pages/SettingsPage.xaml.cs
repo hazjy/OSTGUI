@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
+using Microsoft.UI.Xaml.Media;
 using OSTGUI.Models;
 using OSTGUI.Services;
 using OSTGUI.ViewModels;
@@ -88,6 +90,10 @@ public sealed partial class SettingsPage : Page
     private bool _syncingCategory;
     private int _programmaticScrollIndex = -1;
 
+    // 荧光笔黄底 + 深色字：深/浅主题下都清晰，且与强调色区分
+    private static readonly SolidColorBrush SearchHighlightBackground = new(Windows.UI.Color.FromArgb(255, 255, 228, 92));
+    private static readonly SolidColorBrush SearchHighlightForeground = new(Windows.UI.Color.FromArgb(255, 32, 26, 0));
+
     private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (e.NewSize.Width <= 0) return;
@@ -118,6 +124,8 @@ public sealed partial class SettingsPage : Page
     {
         if (index < 0) index = 0;
         if (index >= CategoryCount) index = CategoryCount - 1;
+        var section = GetSection(index);
+        if (section is null || section.Visibility != Visibility.Visible) return;
         SetCategorySelection(index);
         ScrollToSection(index);
     }
@@ -149,7 +157,7 @@ public sealed partial class SettingsPage : Page
     {
         if (!IsLoaded || SettingsScroll.XamlRoot is null) return;
         var section = GetSection(index);
-        if (section is null) return;
+        if (section is null || section.Visibility != Visibility.Visible) return;
 
         var y = section.TransformToVisual(PaneHost).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
         _programmaticScrollIndex = index;
@@ -172,22 +180,195 @@ public sealed partial class SettingsPage : Page
         if (PaneHost.ActualHeight <= 0) return;
 
         var offset = SettingsScroll.VerticalOffset;
-        var active = 0;
-        for (var i = 1; i < CategoryCount; i++)
+        var active = -1;
+        var lastVisible = -1;
+        for (var i = 0; i < CategoryCount; i++)
         {
             var section = GetSection(i);
-            if (section is null) continue;
+            if (section is null || section.Visibility != Visibility.Visible) continue;
+            lastVisible = i;
+            if (active < 0) active = i;
             var top = section.TransformToVisual(PaneHost).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
             if (top <= offset + 24) active = i;
-            else break;
         }
+        if (active < 0) return;   // 搜索无结果：所有分区都收起，不需要更新选中项
 
         // 页面到底时最后一类可能永远到不了顶部，直接归到最后一类
         if (SettingsScroll.ScrollableHeight > 0
             && offset >= SettingsScroll.ScrollableHeight - 1.5)
-            active = CategoryCount - 1;
+            active = lastVisible;
 
         SetCategorySelection(active);
+    }
+
+    // === 设置项搜索（实时过滤卡片 + 关键字荧光笔高亮） ===
+
+    private ListViewItem? GetRailItem(int index) => index switch
+    {
+        0 => RailGeneral,
+        1 => RailAppearance,
+        2 => RailGame,
+        3 => RailOther,
+        _ => null,
+    };
+
+    private ComboBoxItem? GetComboItem(int index) => index switch
+    {
+        0 => ComboGeneral,
+        1 => ComboAppearance,
+        2 => ComboGame,
+        3 => ComboOther,
+        _ => null,
+    };
+
+    private void OnSettingsSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        ApplySearchFilter(sender.Text);
+    }
+
+    private void ClearSettingsSearch_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsSearchBox.Text = string.Empty;
+        ApplySearchFilter(string.Empty);
+        SettingsSearchBox.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>按空白拆分关键词（全部命中才算匹配）；无关键词恢复全部设置并清掉高亮。</summary>
+    private void ApplySearchFilter(string? query)
+    {
+        if (!IsLoaded) return;
+
+        var tokens = (query ?? string.Empty)
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var filtering = tokens.Length > 0;
+        var visibleCards = 0;
+        var firstVisibleSection = -1;
+
+        for (var i = 0; i < CategoryCount; i++)
+        {
+            var section = GetSection(i);
+            if (section is null) continue;
+
+            var sectionHasMatch = false;
+            if (section is Panel panel)
+            {
+                foreach (var child in panel.Children)
+                {
+                    if (child is not Border card) continue;
+
+                    var texts = CollectTaggedTexts(card);
+                    var haystack = string.Join("\n", texts.Select(t => t.Text ?? string.Empty));
+                    var matched = !filtering || tokens.All(tok => haystack.Contains(tok, StringComparison.OrdinalIgnoreCase));
+
+                    card.Visibility = matched ? Visibility.Visible : Visibility.Collapsed;
+                    if (matched)
+                    {
+                        sectionHasMatch = true;
+                        visibleCards++;
+                    }
+
+                    foreach (var tb in texts)
+                    {
+                        tb.TextHighlighters.Clear();
+                        if (filtering && matched) AddSearchHighlighters(tb, tokens);
+                    }
+                }
+            }
+
+            var show = !filtering || sectionHasMatch;
+            section.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            var railItem = GetRailItem(i);
+            if (railItem is not null) railItem.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            var comboItem = GetComboItem(i);
+            if (comboItem is not null) comboItem.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (show && firstVisibleSection < 0) firstVisibleSection = i;
+        }
+
+        var hasResults = firstVisibleSection >= 0;
+        CategoryRail.IsEnabled = hasResults;
+        CategoryCombo.IsEnabled = hasResults;
+        SearchEmptyState.Visibility = filtering && !hasResults ? Visibility.Visible : Visibility.Collapsed;
+        SearchSummaryText.Visibility = filtering ? Visibility.Visible : Visibility.Collapsed;
+        SearchSummaryText.Text = !filtering ? string.Empty : (hasResults ? $"{visibleCards} 个结果" : "无匹配");
+
+        // 卡片/分区刚改过可见性，先强制更新布局：否则紧接着读到的分区坐标还是折叠前的旧值，
+        // 会把第一个结果滚到视口外（实测搜 mhub 时卡片标题被顶掉）
+        PaneHost.UpdateLayout();
+
+        if (!filtering)
+        {
+            UpdateActiveCategoryFromScroll();
+            return;
+        }
+
+        // 结果按分类顺序排列，第一个有结果的分类就在顶部；定位到它并同步高亮
+        if (hasResults) NavigateToCategory(firstVisibleSection);
+    }
+
+    /// <summary>收集卡片内带 Tag=search 的文字（含 DataTemplate 里的动态名称/说明）。</summary>
+    private static List<TextBlock> CollectTaggedTexts(DependencyObject root)
+    {
+        var result = new List<TextBlock>();
+        CollectTaggedTextsCore(root, result);
+        return result;
+    }
+
+    private static void CollectTaggedTextsCore(DependencyObject node, List<TextBlock> result)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(node);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(node, i);
+            if (child is TextBlock tb && tb.Tag is "search") result.Add(tb);
+            CollectTaggedTextsCore(child, result);
+        }
+    }
+
+    /// <summary>用 TextHighlighter 给命中片段铺黄底；重叠/相邻的命中合并为一段。</summary>
+    private static void AddSearchHighlighters(TextBlock tb, string[] tokens)
+    {
+        var text = tb.Text ?? string.Empty;
+        if (text.Length == 0) return;
+
+        var ranges = new List<(int Start, int End)>();
+        foreach (var token in tokens)
+        {
+            var pos = 0;
+            while (pos < text.Length)
+            {
+                var found = text.IndexOf(token, pos, StringComparison.OrdinalIgnoreCase);
+                if (found < 0) break;
+                ranges.Add((found, found + token.Length));
+                pos = found + token.Length;
+            }
+        }
+        if (ranges.Count == 0) return;
+
+        ranges.Sort((a, b) => a.Start.CompareTo(b.Start));
+        var merged = new List<(int Start, int End)>();
+        foreach (var r in ranges)
+        {
+            if (merged.Count > 0 && r.Start <= merged[^1].End)
+            {
+                var last = merged[^1];
+                if (r.End > last.End) merged[^1] = (last.Start, r.End);
+            }
+            else
+            {
+                merged.Add(r);
+            }
+        }
+
+        var highlighter = new TextHighlighter
+        {
+            Background = SearchHighlightBackground,
+            Foreground = SearchHighlightForeground,
+        };
+        foreach (var m in merged)
+            highlighter.Ranges.Add(new TextRange { StartIndex = m.Start, Length = m.End - m.Start });
+        tb.TextHighlighters.Add(highlighter);
     }
 
     /// <summary>
