@@ -375,13 +375,6 @@ public sealed partial class SettingsPage : Page
         SettingsSearchBox.Focus(FocusState.Programmatic);
     }
 
-    private void SearchSuggestion_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { Tag: string keyword }) return;
-        SetSearchQuery(keyword);
-        SettingsSearchBox.Focus(FocusState.Programmatic);
-    }
-
     /// <summary>按空白拆分关键词（全部命中才算匹配）；无关键词恢复全部设置并清掉高亮。</summary>
     private void ApplySearchFilter(string? query)
     {
@@ -453,11 +446,6 @@ public sealed partial class SettingsPage : Page
         _searchNoResults = filtering && !hasResults;
 
         SearchEmptyState.Visibility = _searchNoResults ? Visibility.Visible : Visibility.Collapsed;
-        if (_searchNoResults)
-        {
-            var shown = trimmedQuery.Length > 24 ? trimmedQuery[..24] + "…" : trimmedQuery;
-            SearchEmptyDetailText.Text = $"没有包含「{shown}」的设置项。请检查关键词，或试试下面的常用词。";
-        }
         SearchSummaryText.Visibility = filtering ? Visibility.Visible : Visibility.Collapsed;
         SearchSummaryText.Text = !filtering ? string.Empty : (hasResults ? $"{visibleCards} 个结果" : "无匹配");
 
