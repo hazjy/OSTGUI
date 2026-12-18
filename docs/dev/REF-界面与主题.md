@@ -36,7 +36,7 @@
 
 ## 主页仪表盘（2026-12）
 
-- **结构**：页眉品牌（`logo-512.png` 流式解码到 `BitmapImage`）→ 深色渐变状态主卡 → 四张概览卡 → 最近更新 + 快捷操作 → 低调的彩蛋页脚；宽布局内容 `MaxWidth=920` 居中。主卡在两套应用主题下都是深色底白字，是页面唯一的彩色大色块；其余卡片、文字、图标底全部用 `ThemeResource`。
+- **结构**：页眉只有「OSTGUI」字标与副标题，不加载、不显示 `logo-512.png`（该资源仅留给「关于」弹窗）→ 深青色纯色运行状态主卡 → 四张概览卡 → 最近更新 + 快捷操作 → 低调的彩蛋页脚；宽布局内容 `MaxWidth=920` 居中。主卡背景是固定纯色 `#FF143C4A`（普通纯色，不再用渐变），在两套应用主题下都保持深色底白字，是页面唯一的彩色大色块；其余卡片、文字、图标底全部用 `ThemeResource`。
 - **状态**：`HomeViewModel.ActivateAsync` 立即检查并启动 3 秒 `DispatcherQueueTimer`，`Deactivate` 停表并递增快照版本丢弃在途刷新；`MainViewModel` 不再持有状态轮询。就绪 = Steam 目录有效且两个内核 DLL 齐全，Steam 未运行仍算就绪；未就绪时主卡强调按钮改为「查看安装说明」。状态点与右侧徽记按 `StatusTone`（ready / caution / error）在 code-behind 着色，主卡右侧徽记仅装饰、不参与命中测试。
 - **内核版本**：仅进入主页时强制重读已部署 `OpenSteamTool.dll` 的文件版本；3 秒轮询只在目录 / 注入状态变化时重读。这样在设置页原地覆盖新版 DLL 后返回主页能立刻刷新版本号，又不必每 3 秒读一次版本资源。
 - **概览快照**：入库计数与最近更新来自 `LibraryScanner.ScanLibraryAsync`，修改器计数来自 `TrainerBindingService.Load`（`Task.Run`）；不绑定 `LibraryViewModel` 的可变集合，不触发补名、搜索过滤或主题重扫联动。名称只查 `GameNameCacheService` 本地缓存；封面只读 `CoverImageService.CacheDir\<appid>.jpg`，缺失显示占位图标，不在主页下载或迁移。读不到 / 读取中显示 `…` 或 `—`，不先闪 0。

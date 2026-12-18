@@ -110,7 +110,7 @@ OpenSteamToolGUI/                       GUI 仓库
 - **搜索 → 入库**：`SteamGameInfoService` 取 depot / gid / DLC → 清单双写 → `SudamaKeyCache` 补密钥与令牌 → `LuaBuilder` 生成 Lua；点播没拿全的 depot 交内核运行时补；全链可取消，两处原子写不可打断。见 `REF-入库与Lua.md`、`SOURCES.md`。
 - **清单按需投喂**：`ManifestLogWatcher` 尾随 `content_log.txt`，见「取不到请求码」才补一份，串行 1 份/秒。启动条件是至少一家可用点播源（`ManifestSource.IsUsable`，与入库级联同一判据）。见 `SOURCES.md`。
 - **请求码源**：`ManifestLuaService` 把设置页勾选渲染成 `manifest.lua`，内核逐源级联；该文件存在时旁路内核 `[manifest] url`。见 `SOURCES.md`。
-- **主页**：`HomeViewModel` 自己管运行状态（进入主页立即检查并启动 3 秒轮询、离开停止）与本机概览快照；`MainViewModel` 只做启动协调。页面为深色品牌状态主卡 → Steam / 关键 DLL / 入库游戏 / 修改器绑定四项概览 → 最近更新封面卡 + 快捷操作；封面只读本地缓存、不联网下载，最近更新只取有文件修改时间的主游戏条目。见 `REF-界面与主题.md`。
+- **主页**：`HomeViewModel` 自己管运行状态（进入主页立即检查并启动 3 秒轮询、离开停止）与本机概览快照；`MainViewModel` 只做启动协调。页面为无应用图标的字标页眉 → 深青色纯色（`#143C4A`）状态主卡 → Steam / 关键 DLL / 入库游戏 / 修改器绑定四项概览 → 最近更新封面卡 + 快捷操作；封面只读本地缓存、不联网下载，最近更新只取有文件修改时间的主游戏条目。见 `REF-界面与主题.md`。
 - **设置页**：单列连续滚动 + 分类锚点（宽布局按 φ²:1 随页面宽度缩放栏宽，`<860` 换顶部分类下拉）；搜索按卡片过滤并用 `TextHighlighter` 铺黄底，无结果保留分类入口；交互式拖拽缩放切轻量骨架 `ResizeSkeleton`，非交互宽度变化防抖后再更新栏宽。见 `REF-界面与主题.md`。
 - **固定版本**：GUI 只写注释形式 `--setManifestid(...)`，锁版本在内核 hook；库页锁定模式与「补齐版本配置」见 `REF-清单与版本.md`。
 - **免 Steam 部署 / 免育碧**：Steamless 脱壳 + GSE 铺装 + 一键还原；免育碧走 Goldberg R2（实验性、挂起）。见 `REF-免Steam部署.md`。
