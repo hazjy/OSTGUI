@@ -83,8 +83,14 @@ public sealed partial class SettingsPage : Page
 
     /// <summary>页面可用宽度低于此值时收起左侧分类栏，改用顶部分类下拉（避免右侧设置项被挤窄）。</summary>
     private const double CompactLayoutThreshold = 860;
-    private const double WideRailWidth = 196;
     private const int CategoryCount = 4;
+
+    // 宽布局的栏宽比例：内容区 : 导航栏 ≈ φ² : 1（约 2.618 : 1），夹在 208–300 之间。
+    // 页面越宽栏越宽，但不让短标签的导航占掉过多内容空间。
+    private const double RailGap = 28;
+    private const double MinRailWidth = 208;
+    private const double MaxRailWidth = 300;
+    private const double GoldenRatioSquared = 2.618033988749895;
 
     private bool _compactLayout;
     private bool _syncingCategory;
@@ -100,13 +106,23 @@ public sealed partial class SettingsPage : Page
     {
         if (e.NewSize.Width <= 0) return;
         var compact = e.NewSize.Width < CompactLayoutThreshold;
-        if (compact == _compactLayout) return;
-        _compactLayout = compact;
+        RailColumn.Width = new GridLength(compact ? 0 : ComputeRailWidth(e.NewSize.Width));
+        BodyGrid.ColumnSpacing = compact ? 0 : RailGap;
 
-        RailColumn.Width = new GridLength(compact ? 0 : WideRailWidth);
-        BodyGrid.ColumnSpacing = compact ? 0 : 24;
-        CategoryRail.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        CategoryCombo.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+        if (compact != _compactLayout)
+        {
+            _compactLayout = compact;
+            CategoryRail.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+            CategoryCombo.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    /// <summary>按页面实际宽度算导航栏宽（内容:导航 ≈ 2.618:1）；页面左右 Padding 共 80 不参与分配。</summary>
+    private static double ComputeRailWidth(double rootWidth)
+    {
+        var bodyWidth = Math.Max(0, rootWidth - 80);
+        var preferred = (bodyWidth - RailGap) / (1 + GoldenRatioSquared);
+        return Math.Round(Math.Clamp(preferred, MinRailWidth, MaxRailWidth));
     }
 
     private void OnCategorySelectionChanged(object sender, SelectionChangedEventArgs e)

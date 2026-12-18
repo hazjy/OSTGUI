@@ -70,9 +70,9 @@
                             TextChanged="OnSettingsSearchTextChanged" />
         </Grid>
 
-        <Grid x:Name="BodyGrid" Grid.Row="1" ColumnSpacing="24">
+        <Grid x:Name="BodyGrid" Grid.Row="1" ColumnSpacing="28">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="RailColumn" Width="196" />
+                <ColumnDefinition x:Name="RailColumn" Width="232" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
