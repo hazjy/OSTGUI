@@ -8,7 +8,7 @@ using OSTGUI.Services;
 namespace OSTGUI.ViewModels;
 
 /// <summary>
-/// 主页工作台 ViewModel：负责「运行状态」与「本机概览」。
+/// 主页仪表盘 ViewModel：只负责「当前运行状态」与「本机概览快照」。
 /// 与入库管理页的 <see cref="LibraryViewModel"/> 刻意不共享可变集合：那边会随搜索过滤、
 /// 主题切换重建列表并触发后台补名。主页只从本机 Lua / bindings.json 取概览，不联网、不下载封面、不主动写配置；
 /// 底层扫描在目录缺失时可能补建目录、损坏的 bindings 会留 .bad 副本，属于既有服务自身行为。
@@ -32,7 +32,6 @@ public partial class HomeViewModel : ObservableObject
     private DispatcherQueueTimer? _statusTimer;
     private int _refreshVersion;
     private (bool HasSteam, bool Injected)? _lastKernelState;
-    private string? _kernelVersion;
 
     public HomeViewModel(
         SteamService steamService,
@@ -53,38 +52,68 @@ public partial class HomeViewModel : ObservableObject
     // ==================== 运行状态（3 秒轮询） ====================
 
     private string _steamPathDisplay = "正在检测 Steam…";
-    /// <summary>检测到的 Steam 目录；未检测到时为提示文案（此时不显示路径行）。</summary>
     public string SteamPathDisplay
     {
         get => _steamPathDisplay;
-        private set => SetProperty(ref _steamPathDisplay, value);
+        set => SetProperty(ref _steamPathDisplay, value);
     }
 
-    private bool _hasSteamPath;
-    public bool HasSteamPath
+    private bool _isSteamRunning;
+    public bool IsSteamRunning
     {
-        get => _hasSteamPath;
-        private set => SetProperty(ref _hasSteamPath, value);
+        get => _isSteamRunning;
+        private set
+        {
+            if (SetProperty(ref _isSteamRunning, value))
+                OnPropertyChanged(nameof(SteamRunningText));
+        }
+    }
+
+    public string SteamRunningText => IsSteamRunning ? "运行中" : "未运行";
+
+    private bool _isOstInjected;
+    public bool IsOstInjected
+    {
+        get => _isOstInjected;
+        private set
+        {
+            if (SetProperty(ref _isOstInjected, value))
+                OnPropertyChanged(nameof(OstStatusText));
+        }
+    }
+
+    public string OstStatusText => IsOstInjected ? "已注入" : "未注入";
+
+    private string _kernelSummaryText = "正在读取内核版本…";
+    public string KernelSummaryText
+    {
+        get => _kernelSummaryText;
+        set => SetProperty(ref _kernelSummaryText, value);
     }
 
     private string _statusMessage = "正在检查";
-    /// <summary>状态条标题：环境就绪 / 缺少关键 DLL / 未发现 Steam。只陈述结论，不喊口号。</summary>
     public string StatusMessage
     {
         get => _statusMessage;
-        private set => SetProperty(ref _statusMessage, value);
+        set => SetProperty(ref _statusMessage, value);
     }
 
-    private string _statusFacts = "正在确认 Steam 客户端与内核组件的状态。";
-    /// <summary>一行事实：Steam 是否运行、关键 DLL 是否注入、已知时附内核版本。由 <see cref="BuildStatusFacts"/> 生成。</summary>
-    public string StatusFacts
+    private string _statusHeadline = "正在检查运行环境";
+    public string StatusHeadline
     {
-        get => _statusFacts;
-        private set => SetProperty(ref _statusFacts, value);
+        get => _statusHeadline;
+        set => SetProperty(ref _statusHeadline, value);
+    }
+
+    private string _statusDescription = "正在确认 Steam 客户端与内核组件的状态。";
+    public string StatusDescription
+    {
+        get => _statusDescription;
+        set => SetProperty(ref _statusDescription, value);
     }
 
     private string _statusTone = "ready";
-    /// <summary>ready / caution / error；页面据此给状态点着色并切换白色线描状态图标。</summary>
+    /// <summary>ready / caution / error；页面据此给状态点与右侧状态徽记着色。</summary>
     public string StatusTone
     {
         get => _statusTone;
@@ -115,16 +144,28 @@ public partial class HomeViewModel : ObservableObject
 
     // ==================== 概览快照（进入主页时读取） ====================
 
+    private string _totalGamesText = "…";
+    public string TotalGamesText
+    {
+        get => _totalGamesText;
+        private set => SetProperty(ref _totalGamesText, value);
+    }
+
     private string _librarySummaryText = "正在读取游戏库…";
-    /// <summary>游戏库标题下的摘要：共 N 款 · 自动更新 X · 固定版本 Y；空库 / 读不到时给对应说明。</summary>
     public string LibrarySummaryText
     {
         get => _librarySummaryText;
         private set => SetProperty(ref _librarySummaryText, value);
     }
 
+    private string _trainerCountText = "…";
+    public string TrainerCountText
+    {
+        get => _trainerCountText;
+        private set => SetProperty(ref _trainerCountText, value);
+    }
+
     private string _trainerSummaryText = "正在读取绑定…";
-    /// <summary>快捷操作「修改器」行尾的绑定摘要，例：已启用 1 项 / 尚未绑定修改器。</summary>
     public string TrainerSummaryText
     {
         get => _trainerSummaryText;
@@ -140,10 +181,14 @@ public partial class HomeViewModel : ObservableObject
         {
             var replacement = value as ObservableCollection<HomeRecentGame> ?? new ObservableCollection<HomeRecentGame>(value);
             if (SetProperty(ref _recentGames, replacement))
+            {
+                OnPropertyChanged(nameof(HasRecentGames));
                 OnPropertyChanged(nameof(ShowRecentEmpty));
+            }
         }
     }
 
+    public bool HasRecentGames => _recentGames.Count > 0;
     public bool ShowRecentEmpty => _recentGames.Count == 0;
 
     private string _recentEmptyText = "正在读取游戏库…";
@@ -194,7 +239,7 @@ public partial class HomeViewModel : ObservableObject
     private void OnStatusTimerTick(DispatcherQueueTimer sender, object args) => RefreshStatus();
 
     /// <summary>
-    /// 刷新注入状态、Steam 进程状态与状态条文案。只读本机，不联网。
+    /// 刷新注入状态、Steam 进程状态与主页的状态文案。只读本机，不联网。
     /// </summary>
     /// <param name="refreshKernelVersion">
     /// true 强制重读已部署 DLL 的版本（进入主页时用）；false 仅在目录/注入状态变化时重读（3 秒轮询用），
@@ -207,64 +252,72 @@ public partial class HomeViewModel : ObservableObject
         bool injected = hasSteam && _steamDllService.IsOSTDllInjected();
         bool running = _steamService.IsSteamRunning();
 
-        HasSteamPath = hasSteam;
-        SteamPathDisplay = hasSteam ? path! : "未检测到 Steam 安装目录";
+        SteamPathDisplay = hasSteam ? path! : "未检测到 Steam";
+        IsSteamRunning = running;
+        IsOstInjected = injected;
 
         // 3 秒轮询只在「是否有目录 / 是否已注入」变化时重读版本；回到主页会强制刷新一次
         var kernelState = (hasSteam, injected);
         if (refreshKernelVersion || _lastKernelState != kernelState)
         {
             _lastKernelState = kernelState;
-            _kernelVersion = injected ? _steamDllService.GetKernelVersion() : null;
+            string? version = injected ? _steamDllService.GetKernelVersion() : null;
+            KernelSummaryText = !hasSteam ? "未检测到 Steam 目录"
+                : !injected ? "关键文件未齐全"
+                : !string.IsNullOrWhiteSpace(version) ? $"内核版本 {version}"
+                : "关键文件已就位";
         }
 
         ApplyHealth(DescribeHealth(hasSteam, injected, running));
-        StatusFacts = BuildStatusFacts(hasSteam, injected, running, injected ? _kernelVersion : null);
     }
 
     private void ApplyHealth(HomeHealth health)
     {
         StatusTone = health.Tone;
         StatusMessage = health.Message;
+        StatusHeadline = health.Headline;
+        StatusDescription = health.Description;
         IsReady = health.IsReady;
         PrimaryActionText = health.ActionText;
         PrimaryActionGlyph = health.ActionGlyph;
     }
 
     internal readonly record struct HomeHealth(
-        string Tone, string Message, bool IsReady, string ActionText, string ActionGlyph);
+        string Tone, string Message, string Headline, string Description,
+        bool IsReady, string ActionText, string ActionGlyph);
 
-    /// <summary>纯逻辑：三种运行环境状态的色调、结论与主操作，自检覆盖。</summary>
+    /// <summary>纯逻辑：三种运行环境状态的文案与主操作，自检覆盖。</summary>
     internal static HomeHealth DescribeHealth(bool hasSteam, bool injected, bool running)
     {
         if (!hasSteam)
-            return new("error", "未发现 Steam", false, "查看安装说明", GlyphInfo);
+        {
+            return new("error", "未发现 Steam", "未检测到 Steam 客户端",
+                "请确认已安装 Steam 客户端。安装后可参考使用说明部署内核组件。",
+                false, "查看安装说明", GlyphInfo);
+        }
         if (!injected)
-            return new("caution", "缺少关键 DLL", false, "查看安装说明", GlyphInfo);
-
-        // 就绪只看目录与 DLL；Steam 未运行不算故障，只通过状态点之外的事实行说明
-        _ = running;
-        return new("ready", "环境就绪", true, "搜索入库", GlyphSearch);
+        {
+            return new("caution", "缺少关键 DLL", "内核组件尚未部署完整",
+                "Steam 目录中缺少关键 DLL，请重新部署内核组件后再查看运行状态。",
+                false, "查看安装说明", GlyphInfo);
+        }
+        if (running)
+        {
+            return new("ready", "环境就绪", "一切就绪，可以开始入库",
+                "Steam 正在运行，内核组件已就位。",
+                true, "搜索入库", GlyphSearch);
+        }
+        return new("ready", "环境就绪", "环境已就绪，Steam 尚未运行",
+            "内核组件已就位。启动 Steam 后即可进入已入库的游戏。",
+            true, "搜索入库", GlyphSearch);
     }
 
-    /// <summary>纯逻辑：状态条的事实行，不掺形容词。自检覆盖。</summary>
-    internal static string BuildStatusFacts(bool hasSteam, bool injected, bool running, string? kernelVersion)
-    {
-        if (!hasSteam)
-            return "Steam 安装目录未找到  ·  关键 DLL 未注入";
-
-        string text = $"Steam {(running ? "运行中" : "未运行")}  ·  关键 DLL {(injected ? "已注入" : "未注入")}";
-        if (injected && !string.IsNullOrWhiteSpace(kernelVersion))
-            text += $"  ·  内核版本 {kernelVersion}";
-        return text;
-    }
-
-    /// <summary>纯逻辑：游戏库摘要，自检覆盖。</summary>
+    /// <summary>纯逻辑：入库总数与版本分布摘要，自检覆盖。</summary>
     internal static string SummarizeLibrary(int total, int fixedCount)
     {
         if (total <= 0) return "还没有入库游戏";
         int fixedGames = Math.Clamp(fixedCount, 0, total);
-        return $"共 {total} 款 · 自动更新 {total - fixedGames} · 固定版本 {fixedGames}";
+        return $"自动更新 {total - fixedGames} · 固定版本 {fixedGames}";
     }
 
     /// <summary>纯逻辑：修改器绑定摘要，自检覆盖。</summary>
@@ -294,9 +347,9 @@ public partial class HomeViewModel : ObservableObject
     // ==================== 本机概览刷新 ====================
 
     /// <summary>
-    /// 读取入库 Lua 列表与修改器绑定，更新游戏库摘要与最近更新列表。
+    /// 读取入库 Lua 列表与修改器绑定，更新计数、最近更新卡片。
     /// 仅本机、不联网：不调用 LibraryViewModel（会触发后台补名与搜索过滤），不在主页下载封面，
-    /// 只使用 covers/&lt;appid&gt;.jpg 已有的缓存，缺失时给缩略图占位图标。
+    /// 只使用 covers/&lt;appid&gt;.jpg 已有的缓存，缺失时给卡片占位图标。
     /// </summary>
     public async Task RefreshDashboardAsync()
     {
@@ -331,12 +384,20 @@ public partial class HomeViewModel : ObservableObject
         }
         if (version != _refreshVersion) return;
 
-        TrainerSummaryText = trainers.Total >= 0
-            ? SummarizeTrainers(trainers.Total, trainers.Enabled)
-            : "无法读取修改器绑定";
+        if (trainers.Total >= 0)
+        {
+            TrainerCountText = trainers.Total.ToString();
+            TrainerSummaryText = SummarizeTrainers(trainers.Total, trainers.Enabled);
+        }
+        else
+        {
+            TrainerCountText = "—";
+            TrainerSummaryText = "无法读取修改器绑定";
+        }
 
         if (!hasSteam)
         {
+            TotalGamesText = "—";
             LibrarySummaryText = "未发现 Steam，无法读取入库";
             RecentEmptyText = "未发现 Steam，无法读取游戏库";
             RecentGames = new ObservableCollection<HomeRecentGame>();
@@ -344,6 +405,7 @@ public partial class HomeViewModel : ObservableObject
         }
         if (libraryError is not null || games is null)
         {
+            TotalGamesText = "—";
             LibrarySummaryText = "游戏库读取失败";
             RecentEmptyText = "无法读取游戏库，请稍后进入入库管理重试";
             RecentGames = new ObservableCollection<HomeRecentGame>();
@@ -353,6 +415,7 @@ public partial class HomeViewModel : ObservableObject
         var mainGames = games.Where(g => g.AppId != SyntheticConfigAppId).ToList();
         int total = mainGames.Count;
         int fixedCount = mainGames.Count(g => g.VersionMode == "fixed");
+        TotalGamesText = total.ToString();
         LibrarySummaryText = SummarizeLibrary(total, fixedCount);
 
         if (total == 0)
@@ -389,7 +452,7 @@ public partial class HomeViewModel : ObservableObject
             }
             catch (Exception ex)
             {
-                // 封面只是辅助识别：单张读取失败仍展示占位图标，不要把整块概览打回去
+                // 封面只是锦上添花：单张读取失败仍展示占位图标，不要把整块概览打回去
                 LogService.Diag($"主页：封面读取失败（{game.AppId}）：{ex.Message}");
             }
             if (version != _refreshVersion) return;
@@ -419,42 +482,32 @@ public partial class HomeViewModel : ObservableObject
 
     // ==================== 自检（--trainer-selftest） ====================
 
-    /// <summary>主页纯逻辑自检：状态结论 / 事实行 / 主操作、库与修改器摘要、最近更新排序与过滤。失败返回原因，全部通过返回空串。</summary>
+    /// <summary>主页纯逻辑自检：状态文案与主操作、计数摘要、最近更新排序与过滤。失败返回原因，全部通过返回空串。</summary>
     public static string SelfCheck()
     {
         var missingSteam = DescribeHealth(hasSteam: false, injected: false, running: false);
         if (missingSteam.Tone != "error" || missingSteam.IsReady || missingSteam.ActionText != "查看安装说明"
             || missingSteam.Message != "未发现 Steam")
             return "主页：未发现 Steam 的状态映射不正确";
-        if (BuildStatusFacts(false, false, false, null) != "Steam 安装目录未找到  ·  关键 DLL 未注入")
-            return "主页：未发现 Steam 的事实行不正确";
 
         var missingDll = DescribeHealth(hasSteam: true, injected: false, running: true);
         if (missingDll.Tone != "caution" || missingDll.IsReady || missingDll.ActionText != "查看安装说明"
             || missingDll.Message != "缺少关键 DLL")
             return "主页：缺少关键 DLL 的状态映射不正确";
-        if (BuildStatusFacts(true, false, true, null) != "Steam 运行中  ·  关键 DLL 未注入")
-            return "主页：缺少关键 DLL 时的事实行不正确（未注入时不应显示内核版本）";
 
         var readyStopped = DescribeHealth(hasSteam: true, injected: true, running: false);
         if (readyStopped.Tone != "ready" || !readyStopped.IsReady || readyStopped.ActionText != "搜索入库"
-            || readyStopped.Message != "环境就绪")
-            return "主页：Steam 未运行但内核齐全时应仍为环境就绪";
-        if (BuildStatusFacts(true, true, false, "1.2.4") != "Steam 未运行  ·  关键 DLL 已注入  ·  内核版本 1.2.4")
-            return "主页：Steam 未运行就绪态的事实行不正确";
+            || !readyStopped.Headline.Contains("尚未运行"))
+            return "主页：Steam 未运行但内核齐全时应仍可入库";
 
         var readyRunning = DescribeHealth(hasSteam: true, injected: true, running: true);
         if (readyRunning.Tone != "ready" || !readyRunning.IsReady || readyRunning.ActionGlyph != GlyphSearch
-            || readyRunning.Message != "环境就绪")
+            || readyRunning.Headline != "一切就绪，可以开始入库")
             return "主页：就绪状态映射不正确";
-        if (BuildStatusFacts(true, true, true, "1.2.4") != "Steam 运行中  ·  关键 DLL 已注入  ·  内核版本 1.2.4")
-            return "主页：正常运行的事实行不正确";
-        if (BuildStatusFacts(true, true, true, null) != "Steam 运行中  ·  关键 DLL 已注入")
-            return "主页：内核版本未知时不应拼出空的内核版本段";
 
         if (SummarizeLibrary(0, 0) != "还没有入库游戏") return "主页：空库摘要不正确";
-        if (SummarizeLibrary(21, 2) != "共 21 款 · 自动更新 19 · 固定版本 2") return "主页：入库版本分布摘要不正确";
-        if (SummarizeLibrary(2, 9) != "共 2 款 · 自动更新 0 · 固定版本 2") return "主页：固定版本计数越界时未夹取";
+        if (SummarizeLibrary(21, 2) != "自动更新 19 · 固定版本 2") return "主页：入库版本分布摘要不正确";
+        if (SummarizeLibrary(2, 9) != "自动更新 0 · 固定版本 2") return "主页：固定版本计数越界时未夹取";
 
         if (SummarizeTrainers(0, 0) != "尚未绑定修改器") return "主页：无绑定时摘要不正确";
         if (SummarizeTrainers(1, 1) != "已启用 1 项") return "主页：全部启用时摘要不正确";
