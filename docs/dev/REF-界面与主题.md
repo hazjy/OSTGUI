@@ -1,7 +1,7 @@
 # REF-界面与主题（GUI 侧）
 
-> 何时读：改显示效果三档、设置页布局 / 搜索 / 缩放，或核对背景采样色值时。
-> 管什么：显示效果三档（无 / 云母 / 亚克力）实测、主题下拉与设置页布局 / 搜索 / 拖拽缩放实现事实。
+> 何时读：改显示效果三档、主页仪表盘、设置页布局 / 搜索 / 缩放，或核对背景采样色值时。
+> 管什么：显示效果三档（无 / 云母 / 亚克力）实测、主题下拉、主页仪表盘布局 / 响应式与设置页布局 / 搜索 / 拖拽缩放实现事实。
 > 不写什么：「关于」弹窗的实现见 `main/Views/AboutView.xaml` 头注释与 `MainWindow.NavAbout_Tapped`；UI 偏好与尺寸不记。
 
 ## 显示效果（无 / 云母 / 亚克力）实测
@@ -33,6 +33,17 @@
 - **拖拽缩放**：`MainWindow.WndProcHook` 把 `WM_ENTERSIZEMOVE / WM_EXITSIZEMOVE` 转发为 `WindowSizeMoveStarted / WindowSizeMoveEnded`（仅交互式拖拽触发）；拖拽期间首次尺寸变化收起 `SettingsScroll`、显示三块卡片式 `ResizeSkeleton`，只让骨架 / 标题 / 搜索框 / 导航随窗口重排，松手恢复真实内容并 `UpdateLayout` + 同步高亮；纯移动窗口不触发。
 - **非交互尺寸变化**：由 100ms 防抖定时器在停手后一次性 `ApplyResponsiveLayout`（栏宽 / 间距没变不写属性），防抖期间 `OnSettingsViewChanged` 不更新高亮。
 - **实测**（本机 AOT，150 步 × 12ms 脚本缩放循环）：整页逐帧重排约 31–33 ms CPU/步；防抖后同量级；交互骨架预览约 13 ms/步，低于 60fps 的 16.7ms 帧预算。
+
+## 主页仪表盘（2026-12）
+
+- **结构**：页眉品牌（`logo-512.png` 流式解码到 `BitmapImage`）→ 深色渐变状态主卡 → 四张概览卡 → 最近更新 + 快捷操作 → 低调的彩蛋页脚；宽布局内容 `MaxWidth=920` 居中。主卡在两套应用主题下都是深色底白字，是页面唯一的彩色大色块；其余卡片、文字、图标底全部用 `ThemeResource`。
+- **状态**：`HomeViewModel.ActivateAsync` 立即检查并启动 3 秒 `DispatcherQueueTimer`，`Deactivate` 停表并递增快照版本丢弃在途刷新；`MainViewModel` 不再持有状态轮询。就绪 = Steam 目录有效且两个内核 DLL 齐全，Steam 未运行仍算就绪；未就绪时主卡强调按钮改为「查看安装说明」。状态点与右侧徽记按 `StatusTone`（ready / caution / error）在 code-behind 着色，主卡右侧徽记仅装饰、不参与命中测试。
+- **内核版本**：仅进入主页时强制重读已部署 `OpenSteamTool.dll` 的文件版本；3 秒轮询只在目录 / 注入状态变化时重读。这样在设置页原地覆盖新版 DLL 后返回主页能立刻刷新版本号，又不必每 3 秒读一次版本资源。
+- **概览快照**：入库计数与最近更新来自 `LibraryScanner.ScanLibraryAsync`，修改器计数来自 `TrainerBindingService.Load`（`Task.Run`）；不绑定 `LibraryViewModel` 的可变集合，不触发补名、搜索过滤或主题重扫联动。名称只查 `GameNameCacheService` 本地缓存；封面只读 `CoverImageService.CacheDir\<appid>.jpg`，缺失显示占位图标，不在主页下载或迁移。读不到 / 读取中显示 `…` 或 `—`，不先闪 0。
+- **最近更新**：`PickRecentGames` 跳过 `AppID == "N/A"` 的合成条目与 `LastModified == default` 的 `steamtools.lua` 引用条目，只按 Lua 文件修改时间倒序取前三款主游戏；卡片日期取文件修改时间的月日，不代表入库时间。没有可展示条目时显示同高空卡片与说明文案。
+- **最近更新卡宽**：`ItemsRepeater` 用 `UniformGridLayout ItemsStretch=Fill` 自动分列，但窗口极窄时布局会按内容期望宽度撑破容器；`HomePage.UpdateRecentCardWidths` 按与布局一致的列数公式（最小宽 150、间距 12、最多 3 列）显式写每张卡宽度（`ElementPrepared` / `RecentPanel.SizeChanged`），默认宽屏无感，窄页面右边缘不被裁掉。
+- **响应式**：按 `ScrollViewer.ViewportWidth` 与 `Page.ActualWidth` 两者的较小值分级（竖向滚动条出现时真正可用宽度是前者，直接用 `Page.ActualWidth` 会高估一条滚动条）：页面 `<880` 快捷操作移到最近更新下方、两者跨两列；可用宽 `<700` 收起主卡右侧徽记并把 `HeroInnerGrid.ColumnSpacing` 置 0（否则隐藏的 Auto 列仍扣 10 像素）；`<360` 主卡四边内边距收到 16 并缩小标题，`<320` 两枚按钮（`MinWidth=120`）改上下排；页眉 `<400` 使用说明只留图标（保留 Tooltip 与无障碍名），`<300` 只留标题，`<220` 隐藏说明按钮；概览卡 `≥650` 四列、`≥380` 两列、更窄单列，行定义随列数增删，空行不占 `RowSpacing`。
+- **自检**：`HomeViewModel.SelfCheck` 挂在 `--trainer-selftest` 链路，覆盖三种环境状态的文案 / 色调 / 主操作、入库与修改器摘要（含越界夹取）、最近更新排序、跳过合成配置与无文件时间条目。
 
 ## 相关（只是指路，不在此展开）
 
