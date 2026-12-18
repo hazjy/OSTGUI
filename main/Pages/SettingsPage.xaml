@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="OSTGUI.Pages.SettingsPage"
     NavigationCacheMode="Enabled"
@@ -8,317 +9,710 @@
     >
     <Page.Resources>
         <helpers:BoolToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- 设置页的视觉骨架：卡片 + 行式设置项。
+             左侧分类（宽布局）或顶部下拉（窄布局）负责信息架构，右侧只呈现当前分类，避免长滚动。 -->
+        <Style x:Key="SettingsCardStyle" TargetType="Border">
+            <Setter Property="Padding" Value="20,16" />
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style x:Key="CardTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="SettingTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="SettingDescriptionStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="RowDividerStyle" TargetType="Border">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="Margin" Value="0,14" />
+        </Style>
+        <Style x:Key="CategoryTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
     </Page.Resources>
 
-    <Grid>
+    <Grid x:Name="SettingsRoot" Padding="40,32,40,32" RowSpacing="20" SizeChanged="OnPageSizeChanged">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- 顶部栏 -->
-        <Grid Grid.Row="0" Padding="40,24,40,16">
-            <TextBlock Text="设置" FontSize="32" FontWeight="Bold" VerticalAlignment="Center" />
-        </Grid>
+        <!-- 页眉：沿用其它页的 32 号标题，副标题说明本页管理范围 -->
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Text="设置" FontSize="32" FontWeight="Bold" />
+            <TextBlock Text="调整界面外观、入库来源、游戏授权与运行日志。"
+                       FontSize="14"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
 
-        <!-- 内容 -->
-        <ScrollViewer Grid.Row="1">
-            <StackPanel Padding="40,0,40,40" Spacing="24">
-                <!-- 焦点锚点：WinUI 点击空白会把焦点丢给 ScrollViewer 内第一个可聚焦控件
-                     （microsoft-ui-xaml #4364），此 1×1 透明锚点抢在 Steam 路径输入框之前接收焦点，避免误激活输入框 -->
-                <Grid IsTabStop="True" TabIndex="0" Width="1" Height="1"
-                      HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0" />
+        <Grid x:Name="BodyGrid" Grid.Row="1" ColumnSpacing="24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="RailColumn" Width="212" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-                <Border Padding="20" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="16">
-                        <TextBlock Text="基本设置" FontSize="16" FontWeight="SemiBold" />
-                        <StackPanel Spacing="8">
-                            <Grid ColumnSpacing="8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Lua 路径：" FontSize="13" VerticalAlignment="Center" />
-                                <TextBox Grid.Column="1" Text="{Binding LuaPath, Mode=TwoWay}"
-                                         PlaceholderText="默认路径"
-                                         LostFocus="OnLuaPathLostFocus" />
-                                <Button Grid.Column="2" Content="浏览" Click="BrowseLua_Click" />
-                            </Grid>
+            <!-- 左侧分类（宽布局）：一行一个类别，图标 + 名称 + 范围提示 -->
+            <ListView x:Name="CategoryRail"
+                      Grid.Column="0"
+                      SelectionMode="Single"
+                      SelectionChanged="OnCategorySelectionChanged"
+                      Background="Transparent"
+                      BorderThickness="0"
+                      Padding="0"
+                      VerticalAlignment="Top"
+                      AutomationProperties.AutomationId="SettingsCategoryRail"
+                      AutomationProperties.Name="设置分类">
+                <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryGeneral">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="30" Height="30" CornerRadius="6"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <FontIcon Glyph="&#xE713;" FontSize="15"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="常规" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock Text="启动、通知与路径" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="24">
-                            <CheckBox Content="接收更新推送" IsChecked="{Binding UpdateCheckEnabled, Mode=TwoWay}"
-                                      Checked="OnSettingChanged" Unchecked="OnSettingChanged" />
-                            <CheckBox Content="版本状态更改通知" IsChecked="{Binding ShowVersionChangeNotifications, Mode=TwoWay}"
-                                      Checked="OnSettingChanged" Unchecked="OnSettingChanged" />
-                            <CheckBox Content="向好友显示正在玩的游戏"
-                                      IsChecked="{Binding PresenceBroadcastEnabled, Mode=TwoWay}">
-                                <ToolTipService.ToolTip>
-                                    <TextBlock TextWrapping="Wrap" MaxWidth="360"
-                                               Text="开启后，好友在好友列表与个人资料中看到实际启动的游戏名，未拥有的入库游戏同样可见。关闭后按服务器原始状态广播：未拥有的游戏对好友不可见，480 联机会话显示为 Spacewar。此项写入内核 opensteamtool.toml 的 [presence] display，改动即时生效；只影响好友侧显示，不影响成就与联机。" />
-                                </ToolTipService.ToolTip>
-                            </CheckBox>
+                    </Grid>
+                </ListViewItem>
+                <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryAppearance">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="30" Height="30" CornerRadius="6"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <FontIcon Glyph="&#xE790;" FontSize="15"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="外观" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock Text="主题、材质与侧边栏" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
-                    </StackPanel>
-                </Border>
+                    </Grid>
+                </ListViewItem>
+                <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryGame">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="30" Height="30" CornerRadius="6"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <FontIcon Glyph="&#xEA18;" FontSize="15"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="游戏与授权" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock Text="D 加密与好友显示" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Grid>
+                </ListViewItem>
+                <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategorySources">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="30" Height="30" CornerRadius="6"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <FontIcon Glyph="&#xE895;" FontSize="15"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="清单与来源" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock Text="清单源与请求码源" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Grid>
+                </ListViewItem>
+                <ListViewItem HorizontalContentAlignment="Stretch" Padding="10,8" AutomationProperties.AutomationId="SettingsCategoryLogs">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="30" Height="30" CornerRadius="6"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <FontIcon Glyph="&#xE8A5;" FontSize="15"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="日志与诊断" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock Text="日志查看与数据目录" FontSize="11"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Grid>
+                </ListViewItem>
+            </ListView>
 
-                <Border Padding="20" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="16">
-                        <TextBlock Text="D 加密身份模式" FontSize="16" FontWeight="SemiBold" />
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <RadioButton GroupName="DenuvoMode" Content="普通模式（推荐）"
-                                         IsChecked="{Binding IsDenuvoNormalMode, Mode=TwoWay}" />
-                            <RadioButton GroupName="DenuvoMode" Content="兼容模式"
-                                         IsChecked="{Binding IsDenuvoCompatMode, Mode=TwoWay}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
+            <!-- 右侧：窄布局时顶部出现分类下拉；下面是当前分类的滚动内容 -->
+            <Grid Grid.Column="1" RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
 
-                <Border Padding="20" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="16">
-                        <TextBlock Text="外观设置" FontSize="16" FontWeight="SemiBold" />
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="主题" FontSize="13" />
-                        <StackPanel Orientation="Horizontal" Spacing="16">
-                            <RadioButton Content="浅色" IsChecked="{Binding IsLightTheme, Mode=TwoWay}" />
-                            <RadioButton Content="深色" IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" />
-                            <RadioButton Content="跟随系统" IsChecked="{Binding IsAutoTheme, Mode=TwoWay}" />
-                        </StackPanel>
-                        </StackPanel>
+                <ComboBox x:Name="CategoryCombo"
+                          Grid.Row="0"
+                          Visibility="Collapsed"
+                          HorizontalAlignment="Stretch"
+                          SelectionChanged="OnCategoryComboSelectionChanged"
+                          AutomationProperties.AutomationId="SettingsCategoryCombo"
+                          AutomationProperties.Name="设置分类">
+                    <ComboBoxItem Content="常规" />
+                    <ComboBoxItem Content="外观" />
+                    <ComboBoxItem Content="游戏与授权" />
+                    <ComboBoxItem Content="清单与来源" />
+                    <ComboBoxItem Content="日志与诊断" />
+                </ComboBox>
 
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="显示效果" FontSize="13" />
-                            <ComboBox MinWidth="180" HorizontalAlignment="Left"
-                                      AutomationProperties.Name="显示效果"
-                                      SelectedIndex="{Binding BackdropIndex, Mode=TwoWay}">
-                                <ComboBoxItem Content="无" />
-                                <ComboBoxItem Content="云母" />
-                                <ComboBoxItem Content="亚克力" />
-                            </ComboBox>
-                            <TextBlock Text="云母 / 亚克力需 Windows 11（亚克力需 22H2 及以上）；系统不支持时显示为纯色底。"
-                                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
+                <ScrollViewer x:Name="SettingsScroll"
+                              Grid.Row="1"
+                              AutomationProperties.AutomationId="SettingsScroll"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="PaneHost" Spacing="16" MaxWidth="880" HorizontalAlignment="Left">
 
-                        <!-- 侧边栏宽度（UI 先行，交互逻辑待接入：CanApplyNavigationPaneWidth/点击保存） -->
-                        <StackPanel Spacing="8">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBox Header="侧边栏宽度" Width="180"
-                                         Text="{Binding NavigationPaneWidthInput, Mode=TwoWay}" />
-                                <Button Content="更改" VerticalAlignment="Bottom" Click="ApplyNavigationPaneWidth_Click"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        IsEnabled="{Binding CanApplyNavigationPaneWidth}" />
+                        <!-- 焦点锚点：WinUI 点击空白会把焦点丢给 ScrollViewer 内第一个可聚焦控件，
+                             此 1×1 透明锚点抢在设置控件之前接收焦点，避免误激活输入框 -->
+                        <Grid IsTabStop="True" TabIndex="0" Width="1" Height="1"
+                              HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0" />
+
+                        <!-- ================= 常规 ================= -->
+                        <StackPanel x:Name="PaneGeneral" Spacing="16">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="常规" Style="{StaticResource CategoryTitleStyle}" />
+                                <TextBlock Text="启动行为、通知提示与 Lua 配置位置。"
+                                           FontSize="13"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
                             </StackPanel>
-                            <TextBlock Text="150-600"
-                                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
 
-                <Border Padding="20" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="16">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="清单源" FontSize="16" FontWeight="SemiBold" />
-                            <TextBlock Text="需要密钥的源在此配置 API Key / Token"
-                                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       TextWrapping="Wrap" />
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="启动与通知" Style="{StaticResource CardTitleStyle}" />
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="接收更新推送" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="启动后自动检查 GUI 与内核的新版本；关闭后不自动检查。" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
+                                                      OnContent="已开启" OffContent="已关闭"
+                                                      AutomationProperties.Name="接收更新推送"
+                                                      IsOn="{Binding UpdateCheckEnabled, Mode=TwoWay}" />
+                                    </Grid>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="版本状态更改通知" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="切换版本模式成功后，在窗口顶部显示提示；失败提示始终显示。" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
+                                                      OnContent="已开启" OffContent="已关闭"
+                                                      AutomationProperties.Name="版本状态更改通知"
+                                                      IsOn="{Binding ShowVersionChangeNotifications, Mode=TwoWay}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Lua 配置目录" Style="{StaticResource CardTitleStyle}" />
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Lua 路径" Style="{StaticResource SettingTitleStyle}" />
+                                        <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                   Text="解锁配置（Lua）所在目录，留空使用默认目录；修改后同步写入内核配置。" />
+                                    </StackPanel>
+                                    <Grid ColumnSpacing="8" Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Grid.Column="0"
+                                                 PlaceholderText="默认路径"
+                                                 AutomationProperties.Name="Lua 路径"
+                                                 Text="{Binding LuaPath, Mode=TwoWay}"
+                                                 LostFocus="OnLuaPathLostFocus" />
+                                        <Button Grid.Column="1" Content="浏览" Click="BrowseLua_Click" VerticalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
 
-                        <!-- 清单按需投喂：尾随 Steam 的 logs\content_log.txt，要一份本地没有的清单就立刻抓一份写进 depotcache。
-                             启动条件是"至少一家可用的清单源"（与入库级联同一判据），不是"只看 MHub"。 -->
-                        <StackPanel Spacing="4">
-                            <ToggleSwitch Header="清单按需投喂" OnContent="已开启" OffContent="已关闭"
-                                          IsOn="{Binding ManifestFeedEnabled, Mode=TwoWay}" />
-                            <TextBlock Text="开启后实时监听 Steam 的清单请求：要哪份而本地没有，就立刻从下面的源抓一份写进 depotcache。仅在 OSTGUI 运行期间生效。需至少一个已启用且填好密钥的清单源，否则不会启动。"
-                                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding ManifestFeedStateText}" FontSize="12"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       TextWrapping="Wrap" />
+                        <!-- ================= 外观 ================= -->
+                        <StackPanel x:Name="PaneAppearance" Spacing="16" Visibility="Collapsed">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="外观" Style="{StaticResource CategoryTitleStyle}" />
+                                <TextBlock Text="应用主题、窗口材质与侧边导航栏宽度。"
+                                           FontSize="13"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="主题与材质" Style="{StaticResource CardTitleStyle}" />
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="应用主题" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="选择浅色或深色，也可以跟随系统当前主题。" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                            <RadioButton Content="浅色" GroupName="ThemeMode" MinWidth="0"
+                                                         AutomationProperties.Name="浅色主题"
+                                                         IsChecked="{Binding IsLightTheme, Mode=TwoWay}" />
+                                            <RadioButton Content="深色" GroupName="ThemeMode" MinWidth="0"
+                                                         AutomationProperties.Name="深色主题"
+                                                         IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" />
+                                            <RadioButton Content="跟随系统" GroupName="ThemeMode" MinWidth="0"
+                                                         AutomationProperties.Name="跟随系统主题"
+                                                         IsChecked="{Binding IsAutoTheme, Mode=TwoWay}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="显示效果" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="窗口背景材质。云母与亚克力需 Windows 11（亚克力需 22H2 及以上）；系统不支持时显示为纯色底。" />
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" MinWidth="160" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="显示效果"
+                                                  SelectedIndex="{Binding BackdropIndex, Mode=TwoWay}">
+                                            <ComboBoxItem Content="无" />
+                                            <ComboBoxItem Content="云母" />
+                                            <ComboBoxItem Content="亚克力" />
+                                        </ComboBox>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="侧边导航栏" Style="{StaticResource CardTitleStyle}" />
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="侧边栏宽度" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="侧边导航展开时的宽度，取值范围 150–600。点击「应用」后立即生效并保存。" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <TextBox Width="96"
+                                                     AutomationProperties.Name="侧边栏宽度"
+                                                     Text="{Binding NavigationPaneWidthInput, Mode=TwoWay}" />
+                                            <Button Content="应用"
+                                                    Style="{StaticResource AccentButtonStyle}"
+                                                    Click="ApplyNavigationPaneWidth_Click"
+                                                    IsEnabled="{Binding CanApplyNavigationPaneWidth}"
+                                                    VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
 
-                        <!-- 源列表（内置 + 自定义，通用格式） -->
-                        <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl ItemsSource="{Binding VisibleSources}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:ManifestSource">
-                                        <Border Padding="12" CornerRadius="8" Margin="0,4"
-                                                Background="{ThemeResource LayerFillColorDefaultBrush}"
-                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                                            <StackPanel Spacing="8">
-                                                <Grid ColumnSpacing="8">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <StackPanel Grid.Column="0" Orientation="Horizontal"
-                                                                VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
-                                                        <TextBlock Text="|" FontSize="12" VerticalAlignment="Center"
-                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                                        <TextBlock Text="{Binding Description}" FontSize="11" VerticalAlignment="Center"
-                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                                        <TextBlock Text="|" FontSize="12" VerticalAlignment="Center"
+                        <!-- ================= 游戏与授权 ================= -->
+                        <StackPanel x:Name="PaneGame" Spacing="16" Visibility="Collapsed">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="游戏与授权" Style="{StaticResource CategoryTitleStyle}" />
+                                <TextBlock Text="D 加密游戏使用的 Steam 身份，以及好友侧的游戏可见性。"
+                                           FontSize="13"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="D 加密身份模式" Style="{StaticResource CardTitleStyle}" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Style="{StaticResource SettingDescriptionStyle}"
+                                               Text="决定授权窗口之外游戏看到的 Steam 身份。该值来自内核 opensteamtool.toml 的 [denuvo] mode，切换后即时生效，无需重启 Steam。" />
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <RadioButton GroupName="DenuvoMode"
+                                                 HorizontalAlignment="Stretch"
+                                                 HorizontalContentAlignment="Stretch"
+                                                 Padding="0,8"
+                                                 AutomationProperties.Name="普通模式（推荐）"
+                                                 IsChecked="{Binding IsDenuvoNormalMode, Mode=TwoWay}">
+                                        <StackPanel Spacing="4" Margin="0,0,0,0">
+                                            <TextBlock Text="普通模式（推荐）" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="仅在授权握手期间使用票据身份，其余时间按当前登录账号运行；存档与云存档归自己账号。" />
+                                        </StackPanel>
+                                    </RadioButton>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <RadioButton GroupName="DenuvoMode"
+                                                 HorizontalAlignment="Stretch"
+                                                 HorizontalContentAlignment="Stretch"
+                                                 Padding="0,8"
+                                                 AutomationProperties.Name="兼容模式"
+                                                 IsChecked="{Binding IsDenuvoCompatMode, Mode=TwoWay}">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="兼容模式" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="整场以出票账号身份运行，供严格校验 SteamID 的游戏使用；该游戏的存档与云存档会归到出票账号。" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="好友可见性" Style="{StaticResource CardTitleStyle}" />
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="向好友显示正在玩的游戏" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="开启后，好友会在好友列表与个人资料中看到实际启动的游戏名，未拥有的入库游戏同样可见。关闭后按服务器原始状态广播；只影响好友侧显示，不影响成就与联机。该项写入内核 opensteamtool.toml 的 [presence] display，即时生效。" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
+                                                      OnContent="已开启" OffContent="已关闭"
+                                                      AutomationProperties.Name="向好友显示正在玩的游戏"
+                                                      IsOn="{Binding PresenceBroadcastEnabled, Mode=TwoWay}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- ================= 清单与来源 ================= -->
+                        <StackPanel x:Name="PaneSources" Spacing="16" Visibility="Collapsed">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="清单与来源" Style="{StaticResource CategoryTitleStyle}" />
+                                <TextBlock Text="入库清单的获取来源，以及内核运行时请求清单码的来源。"
+                                           FontSize="13"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="清单按需投喂" Style="{StaticResource CardTitleStyle}" />
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="按需投喂清单" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="监听 Steam 的清单请求：本地没有的清单立即从可用源抓取并写入 depotcache。仅在 OSTGUI 运行期间生效，至少需要一个已启用并填好密钥的清单源。" />
+                                            <TextBlock Text="{Binding ManifestFeedStateText}"
+                                                       FontSize="11"
+                                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                       TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
+                                                      OnContent="已开启" OffContent="已关闭"
+                                                      AutomationProperties.Name="清单按需投喂"
+                                                      IsOn="{Binding ManifestFeedEnabled, Mode=TwoWay}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="清单源" Style="{StaticResource CardTitleStyle}" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Style="{StaticResource SettingDescriptionStyle}"
+                                               Text="入库时按顺序从已启用的源获取清单；需要密钥的源请填写 API Key / Token。" />
+
+                                    <ItemsControl ItemsSource="{Binding VisibleSources}" Margin="0,6,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:ManifestSource">
+                                                <Border Padding="16" CornerRadius="8" Margin="0,6"
+                                                        Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                        BorderThickness="1">
+                                                    <StackPanel Spacing="8">
+                                                        <Grid ColumnSpacing="12">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
+                                                                    <!-- 只有按 depot+gid 点播的清单源才有这个标记 -->
+                                                                    <Border CornerRadius="4" Padding="6,1"
+                                                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                                                            VerticalAlignment="Center"
+                                                                            Visibility="{Binding PerDepotFetch, Converter={StaticResource BoolToVis}}">
+                                                                        <TextBlock Text="按 depot 点播" FontSize="11"
+                                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                                    </Border>
+                                                                </StackPanel>
+                                                                <TextBlock Text="{Binding Description}" Style="{StaticResource SettingDescriptionStyle}" />
+                                                                <StackPanel Orientation="Horizontal" Spacing="4"
+                                                                            Visibility="{Binding PerDepotFetch, Converter={StaticResource BoolToVis}}">
+                                                                    <TextBlock Text="连通性：" FontSize="11"
+                                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                                    <TextBlock Text="{Binding ConnectivityText}" FontSize="11"
+                                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                                                        VerticalAlignment="Center">
+                                                                <!-- 刻意 OneWay：模型由 Toggled 处理器单写（与请求码源一致）。
+                                                                     只有参与清单级联的点播源才有这个开关：密钥源（Sudama）的 IsEnabled
+                                                                     没有任何下载路径读它，拨到哪边行为都不变（2026-10-27 收掉）。 -->
+                                                                <ToggleSwitch MinWidth="0" IsOn="{Binding IsEnabled, Mode=OneWay}"
+                                                                              Toggled="OnManifestSourceToggled"
+                                                                              Visibility="{Binding PerDepotFetch, Converter={StaticResource BoolToVis}}"
+                                                                              ToolTipService.ToolTip="关闭后该源不参与清单下载级联" />
+                                                                <!-- 只有点播型源（有 {depotid}/{manifestid} 模板）才有测活的说法 -->
+                                                                <Button Content="测活" Tag="{Binding}"
+                                                                        Click="OnManifestSourceTestClick" VerticalAlignment="Center"
+                                                                        Visibility="{Binding PerDepotFetch, Converter={StaticResource BoolToVis}}"
+                                                                        ToolTipService.ToolTip="用一组实测可用的 depot+gid 单独请求这家源，只打这一家" />
+                                                                <Button Content="刷新缓存" Click="RefreshSudamaCache_Click"
+                                                                        Tag="{Binding}"
+                                                                        Visibility="{Binding ShowRefreshCacheButton, Converter={StaticResource BoolToVis}}" />
+                                                                <Button Content="导入文件…" Click="ImportSudamaCache_Click"
+                                                                        Tag="{Binding}"
+                                                                        Visibility="{Binding ShowRefreshCacheButton, Converter={StaticResource BoolToVis}}"
+                                                                        ToolTipService.ToolTip="在浏览器下载好 depotkeys.json / appaccesstokens.json 后，选择文件直接导入（自动识别类型），无需应用内下载" />
+                                                            </StackPanel>
+                                                        </Grid>
+
+                                                        <TextBlock Text="{Binding SudamaCacheAgeText}" FontSize="11"
                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                   Visibility="{Binding PerDepotFetch, Converter={StaticResource BoolToVis}}" />
-                                                        <TextBlock Text="连通性：" FontSize="11" VerticalAlignment="Center"
-                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                   Visibility="{Binding PerDepotFetch, Converter={StaticResource BoolToVis}}" />
-                                                        <TextBlock Text="{Binding ConnectivityText}" FontSize="11" VerticalAlignment="Center"
-                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                   Visibility="{Binding PerDepotFetch, Converter={StaticResource BoolToVis}}" />
+                                                                   Visibility="{Binding ShowRefreshCacheButton, Converter={StaticResource BoolToVis}}" />
+
+                                                        <StackPanel Spacing="6"
+                                                                    Visibility="{Binding RequiresToken, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock Text="API Key / Token" FontSize="12"
+                                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                            <Grid ColumnSpacing="8">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <PasswordBox Grid.Column="0" Password="{Binding ApiKey, Mode=TwoWay}"
+                                                                             PlaceholderText="{Binding ApiKeyPlaceholder}"
+                                                                             PasswordChanged="OnTokenPasswordChanged"
+                                                                             LostFocus="OnTokenLostFocus" />
+                                                                <Button Grid.Column="1" Content="获取" Tag="{Binding}"
+                                                                        Click="OpenTokenPage_Click" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding ApiKeyUpdatedAtText}" FontSize="12"
+                                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                       Visibility="{Binding ShowApiKeyUpdatedAt, Converter={StaticResource BoolToVis}}" />
+                                                        </StackPanel>
                                                     </StackPanel>
-                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                        <!-- 刻意 OneWay：模型由 Toggled 处理器单写（与请求码源一致）。
-                                                             只有参与清单级联的点播源才有这个开关：密钥源（Sudama）的 IsEnabled
-                                                             没有任何下载路径读它，拨到哪边行为都不变（2026-10-27 收掉）。 -->
-                                                        <ToggleSwitch MinWidth="0" IsOn="{Binding IsEnabled, Mode=OneWay}"
-                                                                      Toggled="OnManifestSourceToggled"
-                                                                      Visibility="{Binding PerDepotFetch, Converter={StaticResource BoolToVis}}"
-                                                                      ToolTipService.ToolTip="关闭后该源不参与清单下载级联" />
-                                                        <!-- 只有点播型源（有 {depotid}/{manifestid} 模板）才有测活的说法；密钥源没有 -->
-                                                        <Button Content="测活" Tag="{Binding}"
-                                                                Click="OnManifestSourceTestClick" VerticalAlignment="Center"
-                                                                Visibility="{Binding PerDepotFetch, Converter={StaticResource BoolToVis}}"
-                                                                ToolTipService.ToolTip="用一组实测可用的 depot+gid 单独请求这家源，只打这一家" />
-                                                        <Button Content="刷新缓存" Click="RefreshSudamaCache_Click"
-                                                                Tag="{Binding}"
-                                                                Visibility="{Binding ShowRefreshCacheButton, Converter={StaticResource BoolToVis}}" />
-                                                        <Button Content="导入文件…" Click="ImportSudamaCache_Click"
-                                                                Tag="{Binding}"
-                                                                Visibility="{Binding ShowRefreshCacheButton, Converter={StaticResource BoolToVis}}"
-                                                                ToolTipService.ToolTip="在浏览器下载好 depotkeys.json / appaccesstokens.json 后，选择文件直接导入（自动识别类型），无需应用内下载" />
-                                                    </StackPanel>
-                                                </Grid>
-                                                <TextBlock Text="{Binding SudamaCacheAgeText}" FontSize="12"
-                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                           Visibility="{Binding ShowRefreshCacheButton, Converter={StaticResource BoolToVis}}" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
 
-                                                <StackPanel Spacing="4"
-                                                            Visibility="{Binding RequiresToken, Converter={StaticResource BoolToVis}}">
-                                                    <TextBlock Text="API Key / Token" FontSize="12" />
-                                                    <Grid ColumnSpacing="8">
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="请求码源" Style="{StaticResource CardTitleStyle}" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Style="{StaticResource SettingDescriptionStyle}"
+                                               Text="内核运行时向这些源获取清单请求码，按顺序逐级尝试，任一成功即使用。全部关闭时生成短路版 manifest.lua，不再注入请求码。更改实时生效，无需重启 Steam。" />
+                                    <TextBlock Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{ThemeResource SystemFillColorCautionBrush}">
+                                        <Run Text="更改会覆盖原有 manifest.lua，请记得备份。" />
+                                    </TextBlock>
+                                    <TextBlock Margin="0,4,0,0" Text="{Binding ManifestLuaStateText}"
+                                               Style="{StaticResource SettingDescriptionStyle}" />
+
+                                    <ItemsControl ItemsSource="{Binding RequestCodeSources}" Margin="0,6,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:RequestCodeSource">
+                                                <Border Padding="12,10" CornerRadius="8" Margin="0,4"
+                                                        Background="{ThemeResource LayerFillColorDefaultBrush}"
+                                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                        BorderThickness="1">
+                                                    <Grid ColumnSpacing="12">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
-                                                        <PasswordBox Grid.Column="0" Password="{Binding ApiKey, Mode=TwoWay}"
-                                                                     PlaceholderText="{Binding ApiKeyPlaceholder}"
-                                                                     PasswordChanged="OnTokenPasswordChanged"
-                                                                     LostFocus="OnTokenLostFocus" />
-                                                        <Button Grid.Column="1" Content="获取" Tag="{Binding}"
-                                                                Click="OpenTokenPage_Click" VerticalAlignment="Center" />
+                                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10"
+                                                                    VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
+                                                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                                <TextBlock Text="连通性：" FontSize="11"
+                                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                                <TextBlock Text="{Binding ConnectivityText}" FontSize="11"
+                                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                                                    VerticalAlignment="Center">
+                                                            <!-- 刻意 OneWay：模型由 Toggled 处理器单写，双向绑定会让“值是否变过”判不准 -->
+                                                            <ToggleSwitch MinWidth="0" IsOn="{Binding IsEnabled, Mode=OneWay}"
+                                                                          Toggled="OnRequestCodeToggled" />
+                                                            <Button Content="测活" Tag="{Binding}"
+                                                                    Click="OnRequestCodeTestClick" VerticalAlignment="Center" />
+                                                        </StackPanel>
                                                     </Grid>
-                                                    <TextBlock Text="{Binding ApiKeyUpdatedAtText}" FontSize="12"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                               Visibility="{Binding ShowApiKeyUpdatedAt, Converter={StaticResource BoolToVis}}" />
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-
-                        <!-- 请求码源：GUI 生成 <Steam>\config\lua\manifest.lua，内核运行时按顺序级联取码 -->
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="请求码源" FontSize="14" FontWeight="SemiBold" />
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       TextWrapping="Wrap"><Run Text="直接通过注入清单请求码获取清单，更方便灵活，是默认行为。内核会按顺序逐级尝试直到获取。当所有源全部关闭时，则会在 manifest.lua 里写入短路配置禁用请求码。更改实时生效，无需重启 Steam；" /><Run Text="更改会覆盖原有 manifest.lua，请记得备份" Foreground="{ThemeResource SystemFillColorCautionBrush}" /></TextBlock>
-                            <TextBlock Text="{Binding ManifestLuaStateText}" FontSize="12"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       TextWrapping="Wrap" />
-
-                            <ItemsControl ItemsSource="{Binding RequestCodeSources}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:RequestCodeSource">
-                                        <!-- 卡片样式对齐「清单源」：名称在左（竖线后是连通性），开关与测活在右 -->
-                                        <Border Padding="12" CornerRadius="8" Margin="0,4"
-                                                Background="{ThemeResource LayerFillColorDefaultBrush}"
-                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                                            <Grid ColumnSpacing="8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Grid.Column="0" Orientation="Horizontal"
-                                                            VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
-                                                    <TextBlock Text="|" FontSize="12" VerticalAlignment="Center"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                                    <TextBlock Text="连通性：" FontSize="11" VerticalAlignment="Center"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                                    <TextBlock Text="{Binding ConnectivityText}" FontSize="11" VerticalAlignment="Center"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                                                            VerticalAlignment="Center">
-                                                    <!-- 刻意 OneWay：模型由 Toggled 处理器单写，双向绑定会让"值是否变过"判不准 -->
-                                                    <ToggleSwitch MinWidth="0" IsOn="{Binding IsEnabled, Mode=OneWay}"
-                                                                  Toggled="OnRequestCodeToggled" />
-                                                    <Button Content="测活" Tag="{Binding}"
-                                                            Click="OnRequestCodeTestClick" VerticalAlignment="Center" />
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
-                    </StackPanel>
-                </Border>
 
-                <!-- 日志区域 -->
-                <Border Padding="16" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="8">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="日志" FontSize="16" FontWeight="SemiBold" />
-                            <Button Grid.Column="1" Content="复制全部" Click="CopyLogs_Click" Margin="0,0,8,0" />
-                            <Button Grid.Column="2" Content="清空" Click="ClearLogs_Click" />
-                        </Grid>
-                        <TextBox x:Name="LogsTextBox"
-                                 Text="{Binding LogsText, Mode=OneWay}"
-                                 IsReadOnly="True" AcceptsReturn="True"
-                                 TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                 FontFamily="Cascadia Code, Consolas" FontSize="12"
-                                 Height="300"
-                                 Background="{ThemeResource TextControlBackgroundFocused}" />
-                    </StackPanel>
-                </Border>
-
-                <Border Padding="16" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="8">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="日志文件" FontSize="16" FontWeight="SemiBold" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                <Button Content="打开数据文件夹" Click="OpenDataFolder_Click"
-                                        ToolTipService.ToolTip="打开 %LOCALAPPDATA%\OSTGUI：设置、缓存、封面、修改器都在这里" />
-                                <Button Content="打开日志文件夹" Click="OpenLogFile_Click" />
+                        <!-- ================= 日志与诊断 ================= -->
+                        <StackPanel x:Name="PaneLogs" Spacing="16" Visibility="Collapsed">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="日志与诊断" Style="{StaticResource CategoryTitleStyle}" />
+                                <TextBlock Text="查看本次运行的日志，管理日志保留策略与本地数据目录。"
+                                           FontSize="13"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
                             </StackPanel>
-                        </Grid>
-                        <NumberBox Header="日志文件保留行数" Minimum="100" Maximum="10000"
-                                   SmallChange="100" LargeChange="500"
-                                   SpinButtonPlacementMode="Inline"
-                                   ToolTipService.ToolTip="超过此行数就直接裁掉更早的日志；日志栏不受影响"
-                                   Value="{Binding LogMaxLines, Mode=TwoWay}" />
-                    </StackPanel>
-                </Border>
 
-            </StackPanel>
-        </ScrollViewer>
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="运行日志" Style="{StaticResource CardTitleStyle}" />
+                                            <TextBlock Text="界面内实时刷新，最多保留由下方策略决定的文件行数。"
+                                                       Style="{StaticResource SettingDescriptionStyle}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="复制全部" Click="CopyLogs_Click" Margin="0,0,0,0"
+                                                VerticalAlignment="Center" />
+                                        <Button Grid.Column="2" Content="清空" Click="ClearLogs_Click"
+                                                VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+                                    <TextBox x:Name="LogsTextBox"
+                                             AutomationProperties.Name="运行日志"
+                                             Text="{Binding LogsText, Mode=OneWay}"
+                                             IsReadOnly="True" AcceptsReturn="True"
+                                             TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                             FontFamily="Cascadia Code, Consolas" FontSize="12"
+                                             Height="360"
+                                             Background="{ThemeResource TextControlBackgroundFocused}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="日志文件与数据" Style="{StaticResource CardTitleStyle}" />
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="日志文件保留行数" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="日志文件超过此行数即裁掉更早记录（100–10000）；界面日志栏不受影响。" />
+                                        </StackPanel>
+                                        <NumberBox Grid.Column="1" Width="160" VerticalAlignment="Center"
+                                                   Minimum="100" Maximum="10000"
+                                                   SmallChange="100" LargeChange="500"
+                                                   SpinButtonPlacementMode="Inline"
+                                                   AutomationProperties.Name="日志文件保留行数"
+                                                   ToolTipService.ToolTip="超过此行数就直接裁掉更早的日志；日志栏不受影响"
+                                                   Value="{Binding LogMaxLines, Mode=TwoWay}" />
+                                    </Grid>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="本地文件夹" Style="{StaticResource SettingTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="设置、缓存、封面与修改器位于数据文件夹；运行日志写入日志文件。" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <Button Content="打开数据文件夹" Click="OpenDataFolder_Click"
+                                                    ToolTipService.ToolTip="打开 %LOCALAPPDATA%\OSTGUI：设置、缓存、封面、修改器都在这里" />
+                                            <Button Content="打开日志文件夹" Click="OpenLogFile_Click" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
     </Grid>
 </Page>

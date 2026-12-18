@@ -23,6 +23,9 @@ public sealed partial class SettingsPage : Page
         VM = vm;
         this.DataContext = VM;
 
+        // 设置分类：宽布局用左侧栏，窄布局由 SizeChanged 切换为顶部分类下拉；默认选中「常规」
+        ShowCategory(0);
+
         // 日志栏刷新的节流表（100ms = 最多 10 次/秒 ✗）：在 UI 线程上建 ✓，有变化才启动、刷完就停 ✓。
         // ⚠️ 必须建在下面两个 lambda **之前**：那两处会读它（字段是非空 readonly ✓，
         //    编译器对"lambda 先建、字段后赋"会报 CS8602 可能空引用）
@@ -73,6 +76,67 @@ public sealed partial class SettingsPage : Page
 
     /// <summary>有未刷新的日志变更（跨线程只写这个 bool ✓ 有意的良性竞态：最差多排一次 UI 回调）</summary>
     private volatile bool _logDirty;
+
+    // === 设置分类导航 ===
+
+    /// <summary>页面可用宽度低于此值时收起左侧分类栏，改用顶部分类下拉（避免右侧设置项被挤窄）。</summary>
+    private const double CompactLayoutThreshold = 860;
+
+    private bool _compactLayout;
+    private bool _syncingCategory;
+
+    private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.NewSize.Width <= 0) return;
+        var compact = e.NewSize.Width < CompactLayoutThreshold;
+        if (compact == _compactLayout) return;
+        _compactLayout = compact;
+
+        RailColumn.Width = new GridLength(compact ? 0 : 212);
+        BodyGrid.ColumnSpacing = compact ? 0 : 24;
+        CategoryRail.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        CategoryCombo.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnCategorySelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingCategory) return;
+        ShowCategory(CategoryRail.SelectedIndex);
+    }
+
+    private void OnCategoryComboSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingCategory) return;
+        ShowCategory(CategoryCombo.SelectedIndex);
+    }
+
+    /// <summary>切换当前显示的设置分类；两个分类入口（左侧栏 / 顶部分类下拉）互相同步。</summary>
+    private void ShowCategory(int index)
+    {
+        if (index < 0) index = 0;
+        if (index > 4) index = 4;
+
+        _syncingCategory = true;
+        try
+        {
+            if (CategoryRail.SelectedIndex != index) CategoryRail.SelectedIndex = index;
+            if (CategoryCombo.SelectedIndex != index) CategoryCombo.SelectedIndex = index;
+
+            PaneGeneral.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
+            PaneAppearance.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
+            PaneGame.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+            PaneSources.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
+            PaneLogs.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
+
+            // 切分类后回到顶部；构造阶段 XamlRoot 尚未就绪，跳过即可
+            if (SettingsScroll.XamlRoot is not null)
+                SettingsScroll.ChangeView(null, 0, null, true);
+        }
+        finally
+        {
+            _syncingCategory = false;
+        }
+    }
 
     /// <summary>
     /// 日志变更（可能在**任意线程**）：只置脏 + 叫醒节流表，真正重算交给 <see cref="FlushLogsText"/>。
@@ -149,12 +213,6 @@ public sealed partial class SettingsPage : Page
             mw.ApplyNavigationPaneWidth(w);
             (sender as Button)?.Focus(FocusState.Programmatic);
         }
-    }
-
-    private void OnSettingChanged(object sender, RoutedEventArgs e)
-    {
-        // 所有设置实时保存
-        VM.SaveAllToConfig();
     }
 
     /// <summary>
