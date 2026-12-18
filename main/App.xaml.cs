@@ -74,6 +74,7 @@ public partial class App : Application
         if (cmdArgs.Length >= 2 && cmdArgs[1].Equals("--trainer-selftest", StringComparison.OrdinalIgnoreCase))
         {
             var failure = TrainerNames.SelfCheck();
+            if (failure.Length == 0) failure = HomeViewModel.SelfCheck();
             if (failure.Length == 0) failure = AchievementListCache.SelfCheck();
             if (failure.Length == 0) failure = ManifestLuaService.SelfCheck();
             if (failure.Length == 0) failure = UpdateService.SelfCheck();
@@ -145,6 +146,7 @@ public partial class App : Application
         services.AddSingleton<GBEDeploymentService>();
         services.AddSingleton<NoSteamLaunchOrchestrator>();
         services.AddSingleton<UbisoftDeploymentService>();
+        services.AddSingleton<HomeViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<SearchViewModel>();
         services.AddTransient<LibraryViewModel>();

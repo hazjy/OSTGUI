@@ -100,7 +100,8 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 
     private void OnClosed(object sender, WindowEventArgs args)
     {
-        _mainVM.StopSteamStatusPolling();
+        // 主页可能还停在前台（窗口关闭不一定先走页面的 Unloaded），这里显式停掉它的状态轮询
+        App.Services.GetRequiredService<HomeViewModel>().Deactivate();
         SaveSizeToConfig();
 
         // 清理 NoSteamLauncher 临时资源
@@ -430,7 +431,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     {
         try
         {
-            await _mainVM.InitializeAsync(DispatcherQueue);
+            await _mainVM.InitializeAsync();
 
             _mainVM.SettingsVM.LoadFromConfig();
 
