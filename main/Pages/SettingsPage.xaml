@@ -156,6 +156,7 @@
                           Grid.Row="0"
                           Visibility="Collapsed"
                           HorizontalAlignment="Stretch"
+                          PlaceholderText="选择分类"
                           SelectionChanged="OnCategoryComboSelectionChanged"
                           AutomationProperties.AutomationId="SettingsCategoryCombo"
                           AutomationProperties.Name="设置分类">
@@ -641,19 +642,41 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- 搜索无结果时的空状态（仅搜索过滤后无卡片匹配时显示） -->
-                        <StackPanel x:Name="SearchEmptyState" Visibility="Collapsed"
-                                    HorizontalAlignment="Center" Spacing="8" Margin="0,56,0,40">
-                            <FontIcon Glyph="&#xE721;" FontSize="32"
-                                      Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                            <TextBlock Text="未找到匹配的设置项" FontSize="16" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" />
-                            <TextBlock Text="请尝试其他关键词，或清除搜索查看全部设置。"
-                                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       HorizontalAlignment="Center" TextWrapping="Wrap" />
-                            <Button Content="清除搜索" Click="ClearSettingsSearch_Click"
-                                    HorizontalAlignment="Center" Margin="0,8,0,0" />
-                        </StackPanel>
+                        <!-- 搜索无结果时的空状态卡片；左侧分类保持可见，点击任意分类会清除搜索并跳转 -->
+                        <Border x:Name="SearchEmptyState" Visibility="Collapsed"
+                                HorizontalAlignment="Center" VerticalAlignment="Top"
+                                Margin="0,40,0,40" Padding="36,32,36,28" MaxWidth="540"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1" CornerRadius="12">
+                            <StackPanel Spacing="12" HorizontalAlignment="Center">
+                                <Border Width="72" Height="72" CornerRadius="36"
+                                        HorizontalAlignment="Center"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    <FontIcon Glyph="&#xE721;" FontSize="30"
+                                              Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Border>
+                                <TextBlock Text="没有找到匹配的设置" FontSize="20" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                <TextBlock x:Name="SearchEmptyDetailText"
+                                           Text="请检查关键词，或尝试更短的词。"
+                                           FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                    <TextBlock Text="试试搜索" FontSize="12" VerticalAlignment="Center"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,0,2,0" />
+                                    <Button Content="主题" Tag="主题" Click="SearchSuggestion_Click"
+                                            FontSize="12" Padding="12,5" CornerRadius="12" />
+                                    <Button Content="日志" Tag="日志" Click="SearchSuggestion_Click"
+                                            FontSize="12" Padding="12,5" CornerRadius="12" />
+                                    <Button Content="清单源" Tag="清单源" Click="SearchSuggestion_Click"
+                                            FontSize="12" Padding="12,5" CornerRadius="12" />
+                                </StackPanel>
+                                <Button Content="清除搜索" Click="ClearSettingsSearch_Click"
+                                        Style="{StaticResource AccentButtonStyle}"
+                                        HorizontalAlignment="Center" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
 
                     </StackPanel>
                     </Grid>

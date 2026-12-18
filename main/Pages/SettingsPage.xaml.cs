@@ -89,6 +89,8 @@ public sealed partial class SettingsPage : Page
     private bool _compactLayout;
     private bool _syncingCategory;
     private int _programmaticScrollIndex = -1;
+    private bool _searchNoResults;
+    private bool _suppressSearchTextChanged;
 
     // 荧光笔黄底 + 深色字：深/浅主题下都清晰，且与强调色区分
     private static readonly SolidColorBrush SearchHighlightBackground = new(Windows.UI.Color.FromArgb(255, 255, 228, 92));
@@ -110,13 +112,24 @@ public sealed partial class SettingsPage : Page
     private void OnCategorySelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_syncingCategory) return;
-        NavigateToCategory(CategoryRail.SelectedIndex);
+        var index = CategoryRail.SelectedIndex;
+        if (_searchNoResults) { ClearSearchAndNavigate(index); return; }
+        NavigateToCategory(index);
     }
 
     private void OnCategoryComboSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_syncingCategory) return;
-        NavigateToCategory(CategoryCombo.SelectedIndex);
+        var index = CategoryCombo.SelectedIndex;
+        if (_searchNoResults) { ClearSearchAndNavigate(index); return; }
+        NavigateToCategory(index);
+    }
+
+    /// <summary>无结果时点击分类：先清空搜索恢复全部设置，再跳到所点的分类。</summary>
+    private void ClearSearchAndNavigate(int index)
+    {
+        SetSearchQuery(string.Empty);
+        NavigateToCategory(index);
     }
 
     /// <summary>点击分类：同步两个入口并平滑滚到对应分区顶部（导航只做定位，内容一滚到底）。</summary>
@@ -223,13 +236,35 @@ public sealed partial class SettingsPage : Page
 
     private void OnSettingsSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
+        if (_suppressSearchTextChanged) return;
         ApplySearchFilter(sender.Text);
+    }
+
+    /// <summary>程序化改搜索词：置抑制标记避免 TextChanged 再跑一遍，然后统一过滤。</summary>
+    private void SetSearchQuery(string text)
+    {
+        _suppressSearchTextChanged = true;
+        try
+        {
+            if (SettingsSearchBox.Text != text) SettingsSearchBox.Text = text;
+        }
+        finally
+        {
+            _suppressSearchTextChanged = false;
+        }
+        ApplySearchFilter(text);
     }
 
     private void ClearSettingsSearch_Click(object sender, RoutedEventArgs e)
     {
-        SettingsSearchBox.Text = string.Empty;
-        ApplySearchFilter(string.Empty);
+        SetSearchQuery(string.Empty);
+        SettingsSearchBox.Focus(FocusState.Programmatic);
+    }
+
+    private void SearchSuggestion_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string keyword }) return;
+        SetSearchQuery(keyword);
         SettingsSearchBox.Focus(FocusState.Programmatic);
     }
 
@@ -238,13 +273,14 @@ public sealed partial class SettingsPage : Page
     {
         if (!IsLoaded) return;
 
-        var tokens = (query ?? string.Empty)
+        var trimmedQuery = (query ?? string.Empty).Trim();
+        var tokens = trimmedQuery
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var filtering = tokens.Length > 0;
         var visibleCards = 0;
-        var firstVisibleSection = -1;
+        var sectionMatches = new bool[CategoryCount];
 
         for (var i = 0; i < CategoryCount; i++)
         {
@@ -276,22 +312,43 @@ public sealed partial class SettingsPage : Page
                     }
                 }
             }
-
-            var show = !filtering || sectionHasMatch;
-            section.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            var railItem = GetRailItem(i);
-            if (railItem is not null) railItem.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            var comboItem = GetComboItem(i);
-            if (comboItem is not null) comboItem.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            if (show && firstVisibleSection < 0) firstVisibleSection = i;
+            sectionMatches[i] = sectionHasMatch;
         }
 
-        var hasResults = firstVisibleSection >= 0;
-        CategoryRail.IsEnabled = hasResults;
-        CategoryCombo.IsEnabled = hasResults;
-        SearchEmptyState.Visibility = filtering && !hasResults ? Visibility.Visible : Visibility.Collapsed;
+        var hasResults = visibleCards > 0 || !filtering;
+        var firstVisibleSection = -1;
+        for (var i = 0; i < CategoryCount; i++)
+        {
+            var section = GetSection(i);
+            if (section is null) continue;
+
+            var showSection = hasResults && sectionMatches[i];
+            section.Visibility = showSection ? Visibility.Visible : Visibility.Collapsed;
+
+            // 无结果时保留全部分类入口（点击会清除搜索并跳转），只收起内容分区；
+            // 有结果时只显示有命中的分类，避免点到空分区。
+            var showNav = !filtering || !hasResults || sectionMatches[i];
+            var railItem = GetRailItem(i);
+            if (railItem is not null) railItem.Visibility = showNav ? Visibility.Visible : Visibility.Collapsed;
+            var comboItem = GetComboItem(i);
+            if (comboItem is not null) comboItem.Visibility = showNav ? Visibility.Visible : Visibility.Collapsed;
+
+            if (showSection && firstVisibleSection < 0) firstVisibleSection = i;
+        }
+
+        _searchNoResults = filtering && !hasResults;
+
+        SearchEmptyState.Visibility = _searchNoResults ? Visibility.Visible : Visibility.Collapsed;
+        if (_searchNoResults)
+        {
+            var shown = trimmedQuery.Length > 24 ? trimmedQuery[..24] + "…" : trimmedQuery;
+            SearchEmptyDetailText.Text = $"没有包含「{shown}」的设置项。请检查关键词，或试试下面的常用词。";
+        }
         SearchSummaryText.Visibility = filtering ? Visibility.Visible : Visibility.Collapsed;
         SearchSummaryText.Text = !filtering ? string.Empty : (hasResults ? $"{visibleCards} 个结果" : "无匹配");
+
+        CategoryRail.IsEnabled = true;
+        CategoryCombo.IsEnabled = true;
 
         // 卡片/分区刚改过可见性，先强制更新布局：否则紧接着读到的分区坐标还是折叠前的旧值，
         // 会把第一个结果滚到视口外（实测搜 mhub 时卡片标题被顶掉）
@@ -303,8 +360,15 @@ public sealed partial class SettingsPage : Page
             return;
         }
 
+        if (!hasResults)
+        {
+            // 没有任何命中：清掉选中态，右侧显示空状态卡片；左栏保持可见
+            SetCategorySelection(-1);
+            return;
+        }
+
         // 结果按分类顺序排列，第一个有结果的分类就在顶部；定位到它并同步高亮
-        if (hasResults) NavigateToCategory(firstVisibleSection);
+        NavigateToCategory(firstVisibleSection);
     }
 
     /// <summary>收集卡片内带 Tag=search 的文字（含 DataTemplate 里的动态名称/说明）。</summary>
