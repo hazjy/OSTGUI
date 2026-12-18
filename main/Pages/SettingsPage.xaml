@@ -642,19 +642,25 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- 搜索无结果时的原版提示；左侧分类保持可见，点击任意分类会清除搜索并跳转 -->
-                        <StackPanel x:Name="SearchEmptyState" Visibility="Collapsed"
-                                    HorizontalAlignment="Center" Spacing="8" Margin="0,56,0,40">
-                            <FontIcon Glyph="&#xE721;" FontSize="32"
-                                      Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                            <TextBlock Text="未找到匹配的设置项" FontSize="16" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" />
-                            <TextBlock Text="请尝试其他关键词，或清除搜索查看全部设置。"
-                                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       HorizontalAlignment="Center" TextWrapping="Wrap" />
-                            <Button Content="清除搜索" Click="ClearSettingsSearch_Click"
-                                    HorizontalAlignment="Center" Margin="0,8,0,0" />
-                        </StackPanel>
+                        <!-- 搜索无结果提示：卡片外壳 + 原版提示内容；左侧分类保持可见，点击任意分类会清除搜索并跳转 -->
+                        <Border x:Name="SearchEmptyState" Visibility="Collapsed"
+                                HorizontalAlignment="Center" VerticalAlignment="Top"
+                                Margin="0,40,0,40" Padding="36,32,36,28" MinWidth="420" MaxWidth="540"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1" CornerRadius="12">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE721;" FontSize="32"
+                                          Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                <TextBlock Text="未找到匹配的设置项" FontSize="16" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="请尝试其他关键词，或清除搜索查看全部设置。"
+                                           FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                                <Button Content="清除搜索" Click="ClearSettingsSearch_Click"
+                                        HorizontalAlignment="Center" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
 
                     </StackPanel>
                     </Grid>
