@@ -12,6 +12,7 @@
 
 ## 三、XAML 对象转投影类型失败
 - 需要转换时用 `WinRT.CastExtensions.As<T>()`；只判存在性时只判 null、不做 `is` / `as`。后果：硬转抛 `InvalidCastException`，`is` / `as` 静默判负走 else（表现为功能没反应）。实例：`Resources["MoreMenu"]`、`card.RenderTransform is ScaleTransform`（已改成只判 null + `??=`）。
+- 同一类实例：`AppWindow.Presenter is OverlappedPresenter` 在 AOT 下恒判负，启动恢复最大化时 `presenter.Maximize()` 从不执行；改为 `AppWindow.Presenter.As<OverlappedPresenter>()`。`MainWindow.ApplyStartupMaximizeIfNeeded()` 已按此改写，presenter 取不到时记诊断日志。
 
 ## 四、System.Text.Json 必须源生成
 - 调用点改成带 `JsonTypeInfo` 的重载，options 精确复刻改造前那套（缩进 / 命名策略 / encoder 都不能变）：`AppJsonContext`（三套 options）与 `NoSteamJsonContext`（Bypass 规则），属性表达不了的走 `new XxxContext(options)` 实例模式。后果：否则 `IL2026` + `IL3050` 运行时可能抛异常；`Dictionary<string, object>` 装匿名类型会 `NotSupportedException`，须换显式模型类；落盘 UTF-8、不带 BOM。

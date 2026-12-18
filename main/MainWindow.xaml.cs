@@ -172,11 +172,27 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             if (hwnd == IntPtr.Zero) return;
 
             var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
-            if (Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId)?.Presenter
-                is Microsoft.UI.Windowing.OverlappedPresenter presenter)
-                presenter.Maximize();
+            // AOT 下对 WinRT 投影对象做 `is 派生类` 静默判负（见 REF-AOT适配 §三），必须走 As<T>()
+            var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
+            if (appWindow is null)
+            {
+                LogService.Diag($"[Window] 恢复最大化失败：windowId={windowId} 取不到 AppWindow");
+                return;
+            }
+
+            var presenter = appWindow.Presenter.As<Microsoft.UI.Windowing.OverlappedPresenter>();
+            if (presenter is null)
+            {
+                LogService.Diag($"[Window] 恢复最大化失败：windowId={windowId} 的 Presenter 不是 OverlappedPresenter");
+                return;
+            }
+
+            presenter.Maximize();
         }
-        catch { }
+        catch (Exception ex)
+        {
+            LogService.Diag($"[Window] 恢复最大化失败：{ex}");
+        }
     }
 
     /// <summary>
