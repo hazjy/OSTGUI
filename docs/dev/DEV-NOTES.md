@@ -109,6 +109,7 @@ OpenSteamToolGUI/                       GUI 仓库
 - **搜索 → 入库**：`SteamGameInfoService` 取 depot / gid / DLC → 清单双写 → `SudamaKeyCache` 补密钥与令牌 → `LuaBuilder` 生成 Lua；点播没拿全的 depot 交内核运行时补；全链可取消，两处原子写不可打断。见 `REF-入库与Lua.md`、`SOURCES.md`。
 - **清单按需投喂**：`ManifestLogWatcher` 尾随 `content_log.txt`，见「取不到请求码」才补一份，串行 1 份/秒。启动条件是至少一家可用点播源（`ManifestSource.IsUsable`，与入库级联同一判据）。见 `SOURCES.md`。
 - **请求码源**：`ManifestLuaService` 把设置页勾选渲染成 `manifest.lua`，内核逐源级联；该文件存在时旁路内核 `[manifest] url`。见 `SOURCES.md`。
+- **设置页**：单列连续滚动 + 分类锚点（宽布局按 φ²:1 随页面宽度缩放栏宽，`<860` 换顶部分类下拉）；搜索按卡片过滤并用 `TextHighlighter` 铺黄底，无结果保留分类入口；交互式拖拽缩放切轻量骨架 `ResizeSkeleton`，非交互宽度变化防抖后再更新栏宽。见 `REF-界面与主题.md`。
 - **固定版本**：GUI 只写注释形式 `--setManifestid(...)`，锁版本在内核 hook；库页锁定模式与「补齐版本配置」见 `REF-清单与版本.md`。
 - **免 Steam 部署 / 免育碧**：Steamless 脱壳 + GSE 铺装 + 一键还原；免育碧走 Goldberg R2（实验性、挂起）。见 `REF-免Steam部署.md`。
 - **联机**：`OnlineFixService` 统一入口，三条路线（内核原生 `-onlinefix`、宿主 480、AppID Changer 文件法）一次只走一条。见 `REF-联机.md`。
@@ -146,5 +147,5 @@ OpenSteamToolGUI/                       GUI 仓库
 | `REF-创意工坊.md` | 创意工坊下载（Phase 1）的实现事实与限制 |
 | `REF-修改器.md` | 修改器下载源与进程绑定 |
 | `REF-资产与封面.md` | 封面 CDN 取值链、缺失标记、DLC 名数据源、ImageUrl 与缩略图 |
-| `REF-界面与主题.md` | 显示效果三档（无 / 云母 / 亚克力）实测 |
+| `REF-界面与主题.md` | 显示效果三档（无 / 云母 / 亚克力）实测、主题下拉、设置页布局 / 搜索 / 拖拽缩放实现事实 |
 | `REF-日志与诊断.md` | 单一日志流、文件侧时序、崩溃钩子 |
