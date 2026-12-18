@@ -51,6 +51,8 @@
     <Content Include="Assets\important.html" CopyToOutputDirectory="PreserveNewest" />
     <!-- 关于弹窗的应用图标（ZSteamTool\docs\logo\logo-512.png 的原件副本，RGBA 透明底） -->
     <Content Include="Assets\logo-512.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 主页白色线描图标：24×24 网格的纯白描边 SVG，由 SvgImageSource 读取（主页本身不再显示应用图标） -->
+    <Content Include="Assets\Icons\*.svg" CopyToOutputDirectory="PreserveNewest" />
     <!-- 关于弹窗「开源许可」要打开的随包许可文本（源文件在仓库根） -->
     <None Include="..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

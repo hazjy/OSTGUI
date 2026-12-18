@@ -21,4 +21,7 @@ public partial class HomeRecentGame
 
     /// <summary>只读取本地封面缓存；没有缓存时为 null，界面露出占位图标，不在主页触发下载</summary>
     public BitmapImage? Cover { get; set; }
+
+    /// <summary>紧凑列表里的次行标识，例如「AppID 2527500」</summary>
+    public string AppIdDisplay => $"AppID {AppId}";
 }
