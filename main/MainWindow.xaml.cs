@@ -156,11 +156,11 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     }
 
     /// <summary>
-    /// 恢复"上次是最大化关闭"的状态。**必须在窗口已激活之后调用**（<c>App.OnLaunched</c> 里
-    /// <c>Activate()</c> 之后）：<c>OverlappedPresenter.Maximize()</c> 对未显示的窗口等价于
-    /// <c>ShowWindow(SW_MAXIMIZE)</c>，会当场激活窗口并同步抛出 <c>Activated</c>；若此时构造函数
-    /// 里的订阅还没注册，那个事件就永久丢失，初始化随之永不执行（实测症状：主页空白、
-    /// Steam 路径/DLL 全部为空）。窗口已激活后再最大化不会改变激活状态，因此安全。
+    /// 恢复"上次是最大化关闭"的状态。**在构造函数完成后、<c>Activate()</c> 之前调用**：
+    /// <c>OverlappedPresenter.Maximize()</c> 对未显示的窗口直接以最大化状态显示（等价于
+    /// <c>ShowWindow(SW_MAXIMIZE)</c>），不经过"先显示普通窗口再最大化"的过程；若先
+    /// <c>Activate()</c> 再调用，窗口会先以普通状态露出再播放最大化动画。它同步抛出的
+    /// <c>Activated</c> 由构造函数里已注册的订阅接住，初始化另有显式 <c>EnsureInitialized()</c> 兜底。
     /// </summary>
     public void ApplyStartupMaximizeIfNeeded()
     {

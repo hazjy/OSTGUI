@@ -167,17 +167,16 @@ public partial class App : Application
         if (configService.Config.Manifests.FeedEnabled)
             Services.GetRequiredService<ManifestLogWatcher>().Start();
 
-        _window = new MainWindow();
+        var mainWindow = new MainWindow();
+        _window = mainWindow;
         Log("MainWindow created");
-        _window.Activate();
 
-        // 必须在 Activate() 之后：恢复"最大化"会显示/激活窗口，早于订阅窗口的 Activated 事件
-        // 会让初始化永久丢失（症状：内容区空白、Steam 路径/DLL 为空）
-        if (_window is MainWindow mainWindow)
-        {
-            mainWindow.ApplyStartupMaximizeIfNeeded();
-            mainWindow.EnsureInitialized();
-        }
+        // 最大化放在 Activate() 之前：对未显示的窗口 Maximize() 直接以最大化状态显示，
+        // 先 Activate() 会先露出普通窗口再播放最大化过程（实测约 40ms 的普通态 + 动画）。
+        // Activated 已在构造函数里订阅；初始化另由 EnsureInitialized() 幂等兜底。
+        mainWindow.ApplyStartupMaximizeIfNeeded();
+        _window.Activate();
+        mainWindow.EnsureInitialized();
 
         // 检查更新：启动后延迟 5 秒再查（别跟启动抢网络与 CPU），开关在设置页「基本设置」。
         // fire-and-forget：绝不能在启动路径上 await —— 结果由 UpdateService 自己弹通知 / 写日志。
