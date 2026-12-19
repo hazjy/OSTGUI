@@ -84,11 +84,12 @@ public partial class HomeViewModel : ObservableObject
 
     public string OstStatusText => IsOstInjected ? "已注入" : "未注入";
 
-    private string _kernelSummaryText = "正在读取内核版本…";
-    public string KernelSummaryText
+    private string _kernelVersionText = "…";
+    /// <summary>已部署内核的版本号（仅数字，如 1.2.4）；未注入或读不到时为「—」。</summary>
+    public string KernelVersionText
     {
-        get => _kernelSummaryText;
-        set => SetProperty(ref _kernelSummaryText, value);
+        get => _kernelVersionText;
+        private set => SetProperty(ref _kernelVersionText, value);
     }
 
     private string _statusMessage = "正在检查";
@@ -96,13 +97,6 @@ public partial class HomeViewModel : ObservableObject
     {
         get => _statusMessage;
         set => SetProperty(ref _statusMessage, value);
-    }
-
-    private string _statusHeadline = "正在检查运行环境";
-    public string StatusHeadline
-    {
-        get => _statusHeadline;
-        set => SetProperty(ref _statusHeadline, value);
     }
 
     private string _statusDescription = "正在确认 Steam 客户端与内核组件的状态。";
@@ -262,10 +256,7 @@ public partial class HomeViewModel : ObservableObject
         {
             _lastKernelState = kernelState;
             string? version = injected ? _steamDllService.GetKernelVersion() : null;
-            KernelSummaryText = !hasSteam ? "未检测到 Steam 目录"
-                : !injected ? "关键文件未齐全"
-                : !string.IsNullOrWhiteSpace(version) ? $"内核版本 {version}"
-                : "关键文件已就位";
+            KernelVersionText = !string.IsNullOrWhiteSpace(version) ? version : "—";
         }
 
         ApplyHealth(DescribeHealth(hasSteam, injected, running));
@@ -275,7 +266,6 @@ public partial class HomeViewModel : ObservableObject
     {
         StatusTone = health.Tone;
         StatusMessage = health.Message;
-        StatusHeadline = health.Headline;
         StatusDescription = health.Description;
         IsReady = health.IsReady;
         PrimaryActionText = health.ActionText;
@@ -283,7 +273,7 @@ public partial class HomeViewModel : ObservableObject
     }
 
     internal readonly record struct HomeHealth(
-        string Tone, string Message, string Headline, string Description,
+        string Tone, string Message, string Description,
         bool IsReady, string ActionText, string ActionGlyph);
 
     /// <summary>纯逻辑：三种运行环境状态的文案与主操作，自检覆盖。</summary>
@@ -291,23 +281,23 @@ public partial class HomeViewModel : ObservableObject
     {
         if (!hasSteam)
         {
-            return new("error", "未发现 Steam", "未检测到 Steam 客户端",
+            return new("error", "未发现 Steam",
                 "请确认已安装 Steam 客户端。安装后可参考使用说明部署内核组件。",
                 false, "查看安装说明", GlyphInfo);
         }
         if (!injected)
         {
-            return new("caution", "缺少关键 DLL", "内核组件尚未部署完整",
+            return new("caution", "缺少关键 DLL",
                 "Steam 目录中缺少关键 DLL，请重新部署内核组件后再查看运行状态。",
                 false, "查看安装说明", GlyphInfo);
         }
         if (running)
         {
-            return new("ready", "环境就绪", "一切就绪，可以开始入库",
+            return new("ready", "环境就绪",
                 "Steam 正在运行，内核组件已就位。",
                 true, "搜索入库", GlyphSearch);
         }
-        return new("ready", "环境就绪", "环境已就绪，Steam 尚未运行",
+        return new("ready", "环境就绪",
             "内核组件已就位。启动 Steam 后即可进入已入库的游戏。",
             true, "搜索入库", GlyphSearch);
     }
@@ -497,12 +487,12 @@ public partial class HomeViewModel : ObservableObject
 
         var readyStopped = DescribeHealth(hasSteam: true, injected: true, running: false);
         if (readyStopped.Tone != "ready" || !readyStopped.IsReady || readyStopped.ActionText != "搜索入库"
-            || !readyStopped.Headline.Contains("尚未运行"))
-            return "主页：Steam 未运行但内核齐全时应仍可入库";
+            || !readyStopped.Description.Contains("Steam 后"))
+            return "主页：Steam 未运行但内核齐全时应仍可入库，且提示启动 Steam";
 
         var readyRunning = DescribeHealth(hasSteam: true, injected: true, running: true);
         if (readyRunning.Tone != "ready" || !readyRunning.IsReady || readyRunning.ActionGlyph != GlyphSearch
-            || readyRunning.Headline != "一切就绪，可以开始入库")
+            || readyRunning.Message != "环境就绪" || readyRunning.Description != "Steam 正在运行，内核组件已就位。")
             return "主页：就绪状态映射不正确";
 
         if (SummarizeLibrary(0, 0) != "还没有入库游戏") return "主页：空库摘要不正确";

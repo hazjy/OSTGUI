@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using OSTGUI.Helpers;
 using OSTGUI.Services;
 using OSTGUI.ViewModels;
 
@@ -17,8 +18,6 @@ public sealed partial class HomePage : Page
 
     private bool _eventsAttached;
     private bool? _compactLayout;
-    private int? _statColumns;
-    private double _recentCardWidth;
     private bool _inResponsiveLayout;
 
     /// <summary>无参构造：Frame.Navigate 需要它；VM 走 DI 单例，与 MainWindow.OnClosed 停轮询用的是同一份。</summary>
@@ -79,19 +78,17 @@ public sealed partial class HomePage : Page
             ApplyStatusVisual(VM.StatusTone);
     }
 
-    /// <summary>状态点与主卡右侧徽记着色。主卡在两套应用主题下都是深色底，所以这里用固定的亮色，不跟主题画刷反转。</summary>
+    /// <summary>中性卡片上只给状态原点着语义色；不再有彩色主卡、蓝色图标或右侧徽记。两套主题分别取可读的绿 / 琥珀 / 红。</summary>
     private void ApplyStatusVisual(string tone)
     {
-        (string dot, string glyph, string glyphText) = tone switch
+        bool dark = ThemeColorHelper.IsDarkTheme;
+        string dot = tone switch
         {
-            "caution" => ("#FFFBBF24", "#FFFDE68A", "\uE7BA"),
-            "error" => ("#FFF87171", "#FFFFC7C7", "\uE7BA"),
-            _ => ("#FF5EEAD4", "#FFD1FAE5", "\uE73E"),
+            "caution" => dark ? "#FFFBBF24" : "#FFD97706",
+            "error" => dark ? "#FFF87171" : "#FFDC2626",
+            _ => dark ? "#FF34D399" : "#FF059669",
         };
-
         StatusDot.Fill = BrushFromHex(dot);
-        HeroStatusGlyph.Foreground = BrushFromHex(glyph);
-        HeroStatusGlyph.Glyph = glyphText;
     }
 
     private static SolidColorBrush BrushFromHex(string hex)
@@ -108,14 +105,6 @@ public sealed partial class HomePage : Page
 
     private void HomePage_SizeChanged(object sender, SizeChangedEventArgs e) => ApplyResponsiveLayout(ActualWidth);
 
-    /// <summary>
-    /// 按页面实际宽度（不是窗口宽度：侧栏可拖到 150–600，页面可能很窄）重排，只改布局属性、不重扫数据：
-    /// - 页面 &lt; 880：页边距收紧，快捷操作移到最近更新下方、两者占满整行；窗口 &lt; 400 再收一次边距；
-    /// - 内容 &lt; 700：收起主卡右侧装饰徽记；&lt; 360 主卡四边内边距收到 16 并缩小标题；&lt; 320 两枚按钮改上下排；
-    /// - 页眉：&lt; 400 使用说明只留图标并保留 Tooltip / 无障碍名；&lt; 300 只留「OSTGUI」标题；&lt; 220 隐藏说明按钮；
-    /// - 统计卡：内容 ≥ 650 四列，≥ 380 两列（2×2），更窄单列。
-    /// 这些极端宽度只保证可读可用，不改变宽屏下的完整视觉。
-    /// </summary>
     private void ApplyResponsiveLayout(double pageWidth)
     {
         if (_inResponsiveLayout || double.IsNaN(pageWidth) || pageWidth <= 0) return;
@@ -130,124 +119,98 @@ public sealed partial class HomePage : Page
         }
     }
 
+    /// <summary>
+    /// 只改布局属性、不重扫数据。按滚动视口真实宽度分级（有竖向滚动条时 ViewportWidth 才准确）：
+    /// - 页面 &lt; 880：2×2 卡片改为单列依次排列（状态 → 游戏库 → 最近更新 → 快捷操作），每张卡限宽 640；
+    /// - 内容宽 &lt; 560：状态卡收起右侧事实列，结论、说明、按钮与路径占满整卡；
+    /// - 内容宽 &lt; 360：状态卡四边内边距收到 16、标题缩小；&lt; 320 两枚按钮改上下排；
+    /// - 页眉：&lt; 400 使用说明只留中性信息图标（保留 Tooltip 与无障碍名），&lt; 300 只留字标、副标题收起，&lt; 220 隐藏说明按钮。
+    /// </summary>
     private void ApplyResponsiveLayoutCore(double pageWidth)
     {
-        // 页面有竖向滚动条时，真正可排版的宽度是 ScrollViewer 的视口宽度，比 Page.ActualWidth 少一条滚动条。
-        // 之前直接用 Page.ActualWidth 会在极窄页面高估十几像素，导致按钮 / 最近更新卡按偏宽的尺寸排版后被视口裁掉右边缘。
         double available = HomeScroll.ViewportWidth;
         if (double.IsNaN(available) || available <= 0 || available > pageWidth) available = pageWidth;
 
         bool compact = available < 880;
         double horizontal = available < 400 ? 16 : compact ? 24 : 40;
-        var margin = new Thickness(horizontal, compact ? 20 : 24, horizontal, 20);
+        var margin = new Thickness(horizontal, compact ? 20 : 28, horizontal, compact ? 20 : 20);
         if (!PageHost.Margin.Equals(margin)) PageHost.Margin = margin;
 
         double contentWidth = available - horizontal * 2;
-        if (contentWidth > 920) contentWidth = 920;   // 与 ContentRoot.MaxWidth 对齐
+        if (contentWidth > 960) contentWidth = 960;   // 与 ContentRoot.MaxWidth 对齐
 
-        bool showHeroArt = contentWidth >= 700;
-        HeroArt.Visibility = showHeroArt ? Visibility.Visible : Visibility.Collapsed;
-        // 徽记收起后 Auto 列宽为 0，但 Grid.ColumnSpacing 仍会扣掉 10：极窄时按钮会被这 10 像素的隐形列距裁掉右边缘
-        HeroInnerGrid.ColumnSpacing = showHeroArt ? 10 : 0;
+        ApplyHeaderLayout(contentWidth);
+        ApplyStatusLayout(contentWidth);
+        ApplyDashboardLayout(compact);
+    }
 
-        // 页眉：侧栏拉宽后优先保住字标题与入口的可点面积，再逐步收起说明文字与图标（页眉本来就不显示应用图标）
-        bool fullHeader = contentWidth >= 300;
-        HeaderSubtitle.Visibility = fullHeader ? Visibility.Visible : Visibility.Collapsed;
-        HeaderTitle.FontSize = fullHeader ? 30 : contentWidth >= 220 ? 22 : 20;
+    private void ApplyHeaderLayout(double contentWidth)
+    {
+        bool fullTitle = contentWidth >= 300;
+        HeaderSubtitle.Visibility = fullTitle ? Visibility.Visible : Visibility.Collapsed;
+        HeaderTitle.FontSize = fullTitle ? 30 : contentWidth >= 220 ? 22 : 20;
+
         bool helpWithText = contentWidth >= 400;
         HeaderHelpText.Visibility = helpWithText ? Visibility.Visible : Visibility.Collapsed;
-        HeaderHelpButton.Padding = helpWithText ? new Thickness(14, 8, 14, 8) : new Thickness(9, 8, 9, 8);
+        HeaderHelpButton.Padding = helpWithText ? new Thickness(12, 7, 12, 7) : new Thickness(9, 7, 9, 7);
         HeaderHelpButton.Visibility = contentWidth >= 220 ? Visibility.Visible : Visibility.Collapsed;
         HeaderGrid.ColumnSpacing = helpWithText ? 16 : 10;
+    }
 
-        // 主卡：极窄页面收紧留白；按钮一行放不下时改上下排
-        bool tightHero = contentWidth < 360;
-        // 极窄内边距 16：内容宽最小时仍要容得下上下排的 MinWidth 120 按钮，否则按钮圆角会被父级裁成直角
-        HeroCard.Padding = tightHero ? new Thickness(16) : new Thickness(26, 18, 18, 18);
-        HeroHeadline.FontSize = tightHero ? 24 : 28;
-        HeroHeadline.LineHeight = tightHero ? 31 : 35;
-        HeroActions.Orientation = contentWidth < 320 ? Orientation.Vertical : Orientation.Horizontal;
+    private void ApplyStatusLayout(double contentWidth)
+    {
+        // 右侧三项事实是加分项：宽度不足时收起，先把结论、说明与操作保住
+        bool showFacts = contentWidth >= 560;
+        StatusFactsPanel.Visibility = showFacts ? Visibility.Visible : Visibility.Collapsed;
 
-        if (_compactLayout != compact)
+        bool tight = contentWidth < 360;
+        StatusCard.Padding = tight ? new Thickness(16) : new Thickness(24, 28, 24, 28);
+        StatusTitle.FontSize = tight ? 22 : 27;
+        StatusActions.Orientation = contentWidth < 320 ? Orientation.Vertical : Orientation.Horizontal;
+    }
+
+    private void ApplyDashboardLayout(bool compact)
+    {
+        if (_compactLayout == compact) return;
+        _compactLayout = compact;
+
+        // 行定义随模式增删：紧凑模式需要 4 行，宽布局只需 2 行；留着空行会多占 RowSpacing，少定义行则卡片会重叠
+        DashboardGrid.RowDefinitions.Clear();
+        int rowCount = compact ? 4 : 2;
+        for (int i = 0; i < rowCount; i++)
+            DashboardGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        DashboardGrid.RowSpacing = 17;
+
+        if (compact)
         {
-            _compactLayout = compact;
-            if (compact)
-            {
-                Grid.SetRow(QuickPanel, 1);
-                Grid.SetColumn(QuickPanel, 0);
-                Grid.SetColumnSpan(QuickPanel, 2);
-                Grid.SetColumnSpan(RecentPanel, 2);
-                LowerGrid.RowSpacing = 20;
-            }
-            else
-            {
-                Grid.SetRow(QuickPanel, 0);
-                Grid.SetColumn(QuickPanel, 1);
-                Grid.SetColumnSpan(QuickPanel, 1);
-                Grid.SetColumnSpan(RecentPanel, 1);
-                LowerGrid.RowSpacing = 0;
-            }
+            // 单列：每张卡跨两列并限宽 640，保持留白与可读行宽
+            PlaceCard(StatusCard, row: 0, column: 0, span: 2, maxWidth: 640);
+            PlaceCard(LibraryCard, row: 1, column: 0, span: 2, maxWidth: 640);
+            PlaceCard(RecentCard, row: 2, column: 0, span: 2, maxWidth: 640);
+            PlaceCard(QuickCard, row: 3, column: 0, span: 2, maxWidth: 640);
         }
-
-        int statColumns = contentWidth >= 650 ? 4 : contentWidth >= 380 ? 2 : 1;
-        if (_statColumns != statColumns)
+        else
         {
-            _statColumns = statColumns;
-            int rows = statColumns == 4 ? 1 : statColumns == 2 ? 2 : 4;
-            // 单列需要 4 行，2×2 需要 2 行，四列只需 1 行：行定义随列数增删，空行不占 RowSpacing
-            StatsGrid.RowDefinitions.Clear();
-            for (int r = 0; r < rows; r++)
-                StatsGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            var cards = new[] { StatSteamCard, StatKernelCard, StatLibraryCard, StatTrainerCard };
-            for (int i = 0; i < cards.Length; i++)
-            {
-                Grid.SetRow(cards[i], statColumns switch { 4 => 0, 2 => i / 2, _ => i });
-                Grid.SetColumn(cards[i], statColumns switch { 4 => i, 2 => (i % 2) * 2, _ => 0 });
-                Grid.SetColumnSpan(cards[i], statColumns switch { 4 => 1, 2 => 2, _ => 4 });
-            }
-            StatsGrid.RowSpacing = rows == 1 ? 0 : 14;
+            // 2×2 非对称：左上状态 + 右上库摘要；左下最近更新 + 右下快捷操作
+            PlaceCard(StatusCard, row: 0, column: 0, span: 1, maxWidth: double.PositiveInfinity);
+            PlaceCard(LibraryCard, row: 0, column: 1, span: 1, maxWidth: double.PositiveInfinity);
+            PlaceCard(RecentCard, row: 1, column: 0, span: 1, maxWidth: double.PositiveInfinity);
+            PlaceCard(QuickCard, row: 1, column: 1, span: 1, maxWidth: double.PositiveInfinity);
         }
     }
 
-    // ==================== 最近更新卡宽 ====================
-
-    private const double RecentCardSpacing = 12;
-    private const double RecentMinCardWidth = 150;
-
-    /// <summary>
-    /// 最近更新用 UniformGridLayout.Fill 自动分列，但它在页面极窄（可用宽 &lt; 一列的最小宽）时
-    /// 会按卡片内容的期望宽度撑破容器；这里按 ItemsRepeater 同一套规则算出列数与实际卡宽，
-    /// 显式写到每张卡上（默认宽屏无感，只在窄页面兜住右边缘不溢出）。
-    /// </summary>
-    private void RecentPanel_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateRecentCardWidths(e.NewSize.Width);
-
-    private void RecentRepeater_ElementPrepared(ItemsRepeater sender, ItemsRepeaterElementPreparedEventArgs args)
+    private static void PlaceCard(FrameworkElement card, int row, int column, int span, double maxWidth)
     {
-        if (_recentCardWidth <= 0 && RecentPanel.ActualWidth > 0)
-            UpdateRecentCardWidths(RecentPanel.ActualWidth);
-        if (_recentCardWidth > 0 && args.Element is FrameworkElement card)
-            card.Width = _recentCardWidth;
-    }
-
-    private void UpdateRecentCardWidths(double available)
-    {
-        if (double.IsNaN(available) || available <= 0) return;
-        int columns = Math.Clamp((int)Math.Floor((available + RecentCardSpacing) / (RecentMinCardWidth + RecentCardSpacing)), 1, 3);
-        double width = (available - (columns - 1) * RecentCardSpacing) / columns;
-        if (width <= 0) return;
-        _recentCardWidth = width;
-
-        for (int i = 0; i < VM.RecentGames.Count; i++)
-        {
-            if (RecentRepeater.TryGetElement(i) is FrameworkElement card)
-                card.Width = width;
-        }
+        Grid.SetRow(card, row);
+        Grid.SetColumn(card, column);
+        Grid.SetColumnSpan(card, span);
+        card.MaxWidth = maxWidth;
+        card.HorizontalAlignment = HorizontalAlignment.Stretch;
     }
 
     // ==================== 点击入口 ====================
 
-    /// <summary>主卡强调按钮按状态分流：就绪去搜索入库，未就绪先打开安装说明。</summary>
+    /// <summary>状态卡强调按钮按状态分流：就绪去搜索入库，未就绪先打开安装说明。</summary>
     private void PrimaryAction_Click(object sender, RoutedEventArgs e)
     {
         if (VM.IsReady)
