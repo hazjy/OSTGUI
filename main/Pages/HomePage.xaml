@@ -25,8 +25,8 @@
 
     <ScrollViewer x:Name="HomeScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <!-- 页面入场动画走原生导航过渡（Frame.Navigate → page refresh：上浮 + 淡入），页面上不写初始态或 Storyboard -->
-        <Grid x:Name="PageHost" Margin="40,28,40,20">
-            <StackPanel x:Name="ContentRoot" MaxWidth="960" HorizontalAlignment="Stretch" Spacing="24">
+        <Grid x:Name="PageHost" Margin="40,24,40,16">
+            <StackPanel x:Name="ContentRoot" MaxWidth="960" HorizontalAlignment="Stretch" Spacing="20">
 
                 <!-- 页眉：只有 OSTGUI 字标与副标题，不显示应用图标；右侧保留使用说明 -->
                 <Grid x:Name="HeaderGrid" ColumnSpacing="16">
@@ -36,7 +36,7 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel x:Name="BrandStack" Grid.Column="0" Spacing="1" VerticalAlignment="Center">
-                        <TextBlock x:Name="HeaderTitle" Text="OSTGUI" FontSize="30" FontWeight="Bold" />
+                        <TextBlock x:Name="HeaderTitle" Text="OSTGUI" FontSize="32" FontWeight="Bold" />
                         <TextBlock x:Name="HeaderSubtitle" Text="OpenSteamTool 可视化管理工具" FontSize="13"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
@@ -56,7 +56,7 @@
                 </Grid>
 
                 <!-- 2×2 非对称布局：行高由内容自然决定，两列按比例分配；紧凑宽度由 code-behind 改成单列并限制卡片宽度 -->
-                <Grid x:Name="DashboardGrid" ColumnSpacing="16" RowSpacing="17">
+                <Grid x:Name="DashboardGrid" ColumnSpacing="16" RowSpacing="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.8*" />
                         <ColumnDefinition Width="*" />
@@ -70,7 +70,7 @@
                     <Border x:Name="StatusCard" Grid.Row="0" Grid.Column="0"
                             Background="{ThemeResource LayerFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
-                            CornerRadius="16" Padding="24,28,24,28" VerticalAlignment="Stretch">
+                            CornerRadius="16" Padding="24,24,24,24" VerticalAlignment="Stretch">
                         <Grid x:Name="StatusInnerGrid" ColumnSpacing="0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -247,7 +247,7 @@
                             <StackPanel x:Name="QuickActionsStack" Grid.Row="1">
 
                                 <Button x:Name="QuickLibraryButton" Click="GoToLibrary_Click"
-                                        Height="47" Padding="8,0" CornerRadius="8" MinHeight="0"
+                                        Height="46" Padding="8,0" CornerRadius="8" MinHeight="0"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                         Background="Transparent" BorderThickness="0" AutomationProperties.Name="入库管理">
                                     <Grid ColumnSpacing="10">
@@ -267,7 +267,7 @@
                                 <Border Height="1" Margin="34,0,8,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
                                 <Button x:Name="QuickAchievementButton" Click="GoToAchievement_Click"
-                                        Height="47" Padding="8,0" CornerRadius="8" MinHeight="0"
+                                        Height="46" Padding="8,0" CornerRadius="8" MinHeight="0"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                         Background="Transparent" BorderThickness="0" AutomationProperties.Name="成就">
                                     <Grid ColumnSpacing="10">
@@ -287,7 +287,7 @@
                                 <Border Height="1" Margin="34,0,8,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
                                 <Button x:Name="QuickTrainerButton" Click="GoToTrainer_Click"
-                                        Height="47" Padding="8,0" CornerRadius="8" MinHeight="0"
+                                        Height="46" Padding="8,0" CornerRadius="8" MinHeight="0"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                         Background="Transparent" BorderThickness="0" AutomationProperties.Name="修改器">
                                     <Grid ColumnSpacing="8">
@@ -310,7 +310,7 @@
                                 <Border Height="1" Margin="34,0,8,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
                                 <Button x:Name="QuickOnlineButton" Click="GoToOnline_Click"
-                                        Height="47" Padding="8,0" CornerRadius="8" MinHeight="0"
+                                        Height="46" Padding="8,0" CornerRadius="8" MinHeight="0"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                         Background="Transparent" BorderThickness="0" AutomationProperties.Name="联机">
                                     <Grid ColumnSpacing="10">

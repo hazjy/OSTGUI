@@ -133,7 +133,7 @@ public sealed partial class HomePage : Page
 
         bool compact = available < 880;
         double horizontal = available < 400 ? 16 : compact ? 24 : 40;
-        var margin = new Thickness(horizontal, compact ? 20 : 28, horizontal, compact ? 20 : 20);
+        var margin = new Thickness(horizontal, compact ? 20 : 24, horizontal, compact ? 16 : 16);
         if (!PageHost.Margin.Equals(margin)) PageHost.Margin = margin;
 
         double contentWidth = available - horizontal * 2;
@@ -148,7 +148,8 @@ public sealed partial class HomePage : Page
     {
         bool fullTitle = contentWidth >= 300;
         HeaderSubtitle.Visibility = fullTitle ? Visibility.Visible : Visibility.Collapsed;
-        HeaderTitle.FontSize = fullTitle ? 30 : contentWidth >= 220 ? 22 : 20;
+        // 宽布局与其它页（设置 / 入库管理等）的 32px 页面标题同字号；窄布局才逐级缩小
+        HeaderTitle.FontSize = fullTitle ? 32 : contentWidth >= 220 ? 22 : 20;
 
         bool helpWithText = contentWidth >= 400;
         HeaderHelpText.Visibility = helpWithText ? Visibility.Visible : Visibility.Collapsed;
@@ -164,7 +165,7 @@ public sealed partial class HomePage : Page
         StatusFactsPanel.Visibility = showFacts ? Visibility.Visible : Visibility.Collapsed;
 
         bool tight = contentWidth < 360;
-        StatusCard.Padding = tight ? new Thickness(16) : new Thickness(24, 28, 24, 28);
+        StatusCard.Padding = tight ? new Thickness(16) : new Thickness(24);
         StatusTitle.FontSize = tight ? 22 : 27;
     }
 
