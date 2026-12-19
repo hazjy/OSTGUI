@@ -26,7 +26,7 @@
     <ScrollViewer x:Name="HomeScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <!-- 页面入场动画走原生导航过渡（Frame.Navigate → page refresh：上浮 + 淡入），页面上不写初始态或 Storyboard -->
         <Grid x:Name="PageHost" Margin="40,24,40,16">
-            <StackPanel x:Name="ContentRoot" MaxWidth="960" HorizontalAlignment="Stretch" Spacing="20">
+            <StackPanel x:Name="ContentRoot" MaxWidth="1600" HorizontalAlignment="Stretch" Spacing="20">
 
                 <!-- 页眉：只有 OSTGUI 字标与副标题，不显示应用图标；右侧保留使用说明 -->
                 <Grid x:Name="HeaderGrid" ColumnSpacing="16">
@@ -84,7 +84,7 @@
                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <!-- 只在有实际提示（未就绪原因 / Steam 未运行该怎么继续）时显示；就绪且运行中的事实已由右侧列出，不重复 -->
-                                <TextBlock Text="{Binding StatusDescription}" FontSize="13.5" LineHeight="21"
+                                <TextBlock x:Name="StatusDescriptionText" Text="{Binding StatusDescription}" FontSize="13.5" LineHeight="21"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
                                            HorizontalAlignment="Left" Margin="0,5,0,0"
                                            Visibility="{Binding HasStatusDescription, Converter={StaticResource BoolToVis}}" />
@@ -95,13 +95,13 @@
                                         Height="38" Padding="16,0" CornerRadius="8" MinHeight="0" MinWidth="120"
                                         HorizontalAlignment="Left" AutomationProperties.Name="{Binding PrimaryActionText}">
                                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                        <FontIcon Glyph="{Binding PrimaryActionGlyph}" FontSize="14" />
-                                        <TextBlock Text="{Binding PrimaryActionText}" FontSize="13.5" FontWeight="SemiBold"
+                                        <FontIcon x:Name="StatusPrimaryIcon" Glyph="{Binding PrimaryActionGlyph}" FontSize="14" />
+                                        <TextBlock x:Name="StatusPrimaryText" Text="{Binding PrimaryActionText}" FontSize="13.5" FontWeight="SemiBold"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
 
-                                <Grid ColumnSpacing="6" Margin="0,12,0,0" HorizontalAlignment="Left">
+                                <Grid x:Name="StatusPathRow" ColumnSpacing="6" Margin="0,12,0,0" HorizontalAlignment="Left">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
@@ -117,18 +117,18 @@
                             <!-- 右侧三项事实：只用细分隔线和文字层级，不做彩色图标或徽章 -->
                             <Border x:Name="StatusFactsPanel" Grid.Column="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                     BorderThickness="1,0,0,0" Padding="22,2,0,2" VerticalAlignment="Stretch">
-                                <StackPanel VerticalAlignment="Center" Spacing="11" MinWidth="106">
+                                <StackPanel x:Name="StatusFactsStack" VerticalAlignment="Center" Spacing="11" MinWidth="106">
                                     <StackPanel Spacing="1">
-                                        <TextBlock Text="Steam 客户端" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Text="{Binding SteamRunningText}" FontSize="14.5" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="FactSteamLabel" Text="Steam 客户端" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock x:Name="FactSteamValue" Text="{Binding SteamRunningText}" FontSize="14.5" FontWeight="SemiBold" />
                                     </StackPanel>
                                     <StackPanel Spacing="1">
-                                        <TextBlock Text="内核组件" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Text="{Binding OstStatusText}" FontSize="14.5" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="FactKernelLabel" Text="内核组件" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock x:Name="FactKernelValue" Text="{Binding OstStatusText}" FontSize="14.5" FontWeight="SemiBold" />
                                     </StackPanel>
                                     <StackPanel Spacing="1">
-                                        <TextBlock Text="内核版本" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Text="{Binding KernelVersionText}" FontSize="14.5" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="FactVersionLabel" Text="内核版本" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock x:Name="FactVersionValue" Text="{Binding KernelVersionText}" FontSize="14.5" FontWeight="SemiBold" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -147,19 +147,19 @@
                             </Grid.RowDefinitions>
 
                             <Grid Grid.Row="0">
-                                <TextBlock Text="游戏库" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <FontIcon Glyph="&#xE8F1;" FontSize="18" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                <TextBlock x:Name="LibraryTitle" Text="游戏库" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <FontIcon x:Name="LibraryIcon" Glyph="&#xE8F1;" FontSize="18" HorizontalAlignment="Right" VerticalAlignment="Center"
                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </Grid>
 
                             <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,0">
-                                <TextBlock Text="{Binding TotalGamesText}" FontSize="48" FontWeight="SemiBold"
+                                <TextBlock x:Name="LibraryCountText" Text="{Binding TotalGamesText}" FontSize="48" FontWeight="SemiBold"
                                            Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
-                                <TextBlock Text="款游戏" FontSize="13" VerticalAlignment="Bottom" Margin="7,0,0,9"
+                                <TextBlock x:Name="LibraryUnit" Text="款游戏" FontSize="13" VerticalAlignment="Bottom" Margin="7,0,0,9"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
 
-                            <TextBlock Grid.Row="2" Text="{Binding LibrarySummaryText}" FontSize="12"
+                            <TextBlock x:Name="LibrarySummaryText" Grid.Row="2" Text="{Binding LibrarySummaryText}" FontSize="12"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                        TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding LibrarySummaryText}" />
                         </Grid>
@@ -176,9 +176,9 @@
                             </Grid.RowDefinitions>
 
                             <!-- 不再放「全部游戏」：右下快捷操作里的「入库管理」是进入游戏库的唯一入口 -->
-                            <TextBlock Grid.Row="0" Text="最近更新" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock x:Name="RecentTitle" Grid.Row="0" Text="最近更新" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
 
-                            <Grid Grid.Row="1" Margin="0,12,0,0">
+                            <Grid x:Name="RecentBody" Grid.Row="1" Margin="0,12,0,0">
                                 <ItemsRepeater x:Name="RecentRepeater" ItemsSource="{Binding RecentGames}" VerticalAlignment="Center">
                                     <ItemsRepeater.Layout>
                                         <UniformGridLayout Orientation="Horizontal" ItemsStretch="Fill"
@@ -189,7 +189,7 @@
                                         <DataTemplate>
                                             <StackPanel>
                                                 <!-- 460×215 的封面按列宽裁切填充；没有本地缓存时露出中性占位图标 -->
-                                                <Border Height="80" CornerRadius="10"
+                                                <Border Height="{Binding CoverHeight}" CornerRadius="10"
                                                         Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
                                                     <Grid>
                                                         <FontIcon Glyph="&#xE7FC;" FontSize="22"
@@ -198,7 +198,7 @@
                                                         <Image Source="{Binding Cover}" Stretch="UniformToFill" />
                                                     </Grid>
                                                 </Border>
-                                                <TextBlock Text="{Binding GameName}" FontSize="14" FontWeight="SemiBold"
+                                                <TextBlock Text="{Binding GameName}" FontSize="{Binding TitleFontSize}" FontWeight="SemiBold"
                                                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                                                            Margin="1,9,1,0" TextTrimming="CharacterEllipsis"
                                                            ToolTipService.ToolTip="{Binding GameName}" />
@@ -209,10 +209,10 @@
                                                     </Grid.ColumnDefinitions>
                                                     <Border Grid.Column="0" CornerRadius="4" Padding="6,1,6,2" VerticalAlignment="Center"
                                                             Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                                        <TextBlock Text="{Binding ModeText}" FontSize="10.5"
+                                                        <TextBlock Text="{Binding ModeText}" FontSize="{Binding BadgeFontSize}"
                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                                     </Border>
-                                                    <TextBlock Grid.Column="1" Text="{Binding ModifiedText}" FontSize="11.5"
+                                                    <TextBlock Grid.Column="1" Text="{Binding ModifiedText}" FontSize="{Binding DateFontSize}"
                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                                HorizontalAlignment="Right" VerticalAlignment="Center" />
                                                 </Grid>
@@ -242,8 +242,9 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0" Text="快捷操作" FontSize="15" FontWeight="SemiBold" Margin="9,0,0,11" />
+                            <TextBlock x:Name="QuickTitle" Grid.Row="0" Text="快捷操作" FontSize="15" FontWeight="SemiBold" Margin="9,0,0,11" />
 
+                            <!-- 常规：图标 + 标题 + 行尾信息；宽屏展开时显示灰色功能说明并放大行高与字号 -->
                             <StackPanel x:Name="QuickActionsStack" Grid.Row="1">
 
                                 <Button x:Name="QuickLibraryButton" Click="GoToLibrary_Click"
@@ -253,18 +254,22 @@
                                     <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <FontIcon Grid.Column="0" Glyph="&#xE8F1;" FontSize="16" VerticalAlignment="Center"
+                                        <FontIcon x:Name="QuickLibraryIcon" Grid.Column="0" Glyph="&#xE8F1;" FontSize="16" VerticalAlignment="Center"
                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="入库管理" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="10" VerticalAlignment="Center"
+                                        <TextBlock x:Name="QuickLibraryTitle" Grid.Column="1" Text="入库管理" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="QuickLibraryDesc" Grid.Column="2" Text="管理入库游戏、版本模式与 Lua" FontSize="12.5"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
+                                        <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="10" VerticalAlignment="Center"
                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                     </Grid>
                                 </Button>
 
-                                <Border Height="1" Margin="34,0,8,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+                                <Border x:Name="QuickSeparator1" Height="1" Margin="34,0,8,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
                                 <Button x:Name="QuickAchievementButton" Click="GoToAchievement_Click"
                                         Height="46" Padding="8,0" CornerRadius="8" MinHeight="0"
@@ -273,18 +278,22 @@
                                     <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <FontIcon Grid.Column="0" Glyph="&#xE7C1;" FontSize="16" VerticalAlignment="Center"
+                                        <FontIcon x:Name="QuickAchievementIcon" Grid.Column="0" Glyph="&#xE7C1;" FontSize="16" VerticalAlignment="Center"
                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="成就" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="10" VerticalAlignment="Center"
+                                        <TextBlock x:Name="QuickAchievementTitle" Grid.Column="1" Text="成就" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="QuickAchievementDesc" Grid.Column="2" Text="编辑成就解锁状态并写回 Steam" FontSize="12.5"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
+                                        <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="10" VerticalAlignment="Center"
                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                     </Grid>
                                 </Button>
 
-                                <Border Height="1" Margin="34,0,8,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+                                <Border x:Name="QuickSeparator2" Height="1" Margin="34,0,8,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
                                 <Button x:Name="QuickTrainerButton" Click="GoToTrainer_Click"
                                         Height="46" Padding="8,0" CornerRadius="8" MinHeight="0"
@@ -293,21 +302,25 @@
                                     <Grid ColumnSpacing="8">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <FontIcon Grid.Column="0" Glyph="&#xE90F;" FontSize="16" VerticalAlignment="Center"
+                                        <FontIcon x:Name="QuickTrainerIcon" Grid.Column="0" Glyph="&#xE90F;" FontSize="16" VerticalAlignment="Center"
                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="修改器" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding TrainerSummaryText}" FontSize="11.5" VerticalAlignment="Center"
+                                        <TextBlock x:Name="QuickTrainerTitle" Grid.Column="1" Text="修改器" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="QuickTrainerDesc" Grid.Column="2" Text="下载并绑定，随游戏自动启停" FontSize="12.5"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
+                                        <TextBlock x:Name="QuickTrainerMeta" Grid.Column="3" Text="{Binding TrainerSummaryText}" FontSize="11.5" VerticalAlignment="Center"
                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="10" VerticalAlignment="Center"
+                                        <FontIcon Grid.Column="4" Glyph="&#xE76C;" FontSize="10" VerticalAlignment="Center"
                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                     </Grid>
                                 </Button>
 
-                                <Border Height="1" Margin="34,0,8,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+                                <Border x:Name="QuickSeparator3" Height="1" Margin="34,0,8,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
                                 <Button x:Name="QuickOnlineButton" Click="GoToOnline_Click"
                                         Height="46" Padding="8,0" CornerRadius="8" MinHeight="0"
@@ -316,13 +329,17 @@
                                     <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <FontIcon Grid.Column="0" Glyph="&#xE774;" FontSize="16" VerticalAlignment="Center"
+                                        <FontIcon x:Name="QuickOnlineIcon" Grid.Column="0" Glyph="&#xE774;" FontSize="16" VerticalAlignment="Center"
                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="联机" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="10" VerticalAlignment="Center"
+                                        <TextBlock x:Name="QuickOnlineTitle" Grid.Column="1" Text="联机" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="QuickOnlineDesc" Grid.Column="2" Text="原生、DLL 注入与 AppID Changer" FontSize="12.5"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
+                                        <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontSize="10" VerticalAlignment="Center"
                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                     </Grid>
                                 </Button>
