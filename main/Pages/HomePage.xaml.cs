@@ -123,7 +123,7 @@ public sealed partial class HomePage : Page
     /// 只改布局属性、不重扫数据。按滚动视口真实宽度分级（有竖向滚动条时 ViewportWidth 才准确）：
     /// - 页面 &lt; 880：2×2 卡片改为单列依次排列（状态 → 游戏库 → 最近更新 → 快捷操作），每张卡限宽 640；
     /// - 内容宽 &lt; 560：状态卡收起右侧事实列，结论、说明、按钮与路径占满整卡；
-    /// - 内容宽 &lt; 360：状态卡四边内边距收到 16、标题缩小；&lt; 320 两枚按钮改上下排；
+    /// - 内容宽 &lt; 360：状态卡四边内边距收到 16、标题缩小；
     /// - 页眉：&lt; 400 使用说明只留中性信息图标（保留 Tooltip 与无障碍名），&lt; 300 只留字标、副标题收起，&lt; 220 隐藏说明按钮。
     /// </summary>
     private void ApplyResponsiveLayoutCore(double pageWidth)
@@ -166,7 +166,6 @@ public sealed partial class HomePage : Page
         bool tight = contentWidth < 360;
         StatusCard.Padding = tight ? new Thickness(16) : new Thickness(24, 28, 24, 28);
         StatusTitle.FontSize = tight ? 22 : 27;
-        StatusActions.Orientation = contentWidth < 320 ? Orientation.Vertical : Orientation.Horizontal;
     }
 
     private void ApplyDashboardLayout(bool compact)

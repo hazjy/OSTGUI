@@ -83,32 +83,23 @@
                                     <TextBlock x:Name="StatusTitle" Text="{Binding StatusMessage}" FontSize="27" FontWeight="SemiBold"
                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}" VerticalAlignment="Center" />
                                 </StackPanel>
+                                <!-- 只在有实际提示（未就绪原因 / Steam 未运行该怎么继续）时显示；就绪且运行中的事实已由右侧列出，不重复 -->
                                 <TextBlock Text="{Binding StatusDescription}" FontSize="13.5" LineHeight="21"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                                           HorizontalAlignment="Left" Margin="0,5,0,0" />
+                                           HorizontalAlignment="Left" Margin="0,5,0,0"
+                                           Visibility="{Binding HasStatusDescription, Converter={StaticResource BoolToVis}}" />
 
-                                <StackPanel x:Name="StatusActions" Orientation="Horizontal" Spacing="10" Margin="0,15,0,0">
-                                    <Button x:Name="StatusPrimaryButton" Style="{StaticResource AccentButtonStyle}"
-                                            Click="PrimaryAction_Click"
-                                            Height="38" Padding="16,0" CornerRadius="8" MinHeight="0" MinWidth="120"
-                                            HorizontalAlignment="Left" AutomationProperties.Name="{Binding PrimaryActionText}">
-                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                            <FontIcon Glyph="{Binding PrimaryActionGlyph}" FontSize="14" />
-                                            <TextBlock Text="{Binding PrimaryActionText}" FontSize="13.5" FontWeight="SemiBold"
-                                                       VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </Button>
-
-                                    <!-- 中性表面上的次级操作：直接用原生按钮配色，不再写 on-dark 白字 -->
-                                    <Button x:Name="StatusSecondaryButton" Click="GoToLibrary_Click"
-                                            Height="38" Padding="16,0" CornerRadius="8" MinHeight="0" MinWidth="120"
-                                            HorizontalAlignment="Left" AutomationProperties.Name="入库管理">
-                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                            <FontIcon Glyph="&#xE8F1;" FontSize="14" />
-                                            <TextBlock Text="入库管理" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
+                                <!-- 唯一主操作：就绪为「搜索入库」，未就绪为「查看安装说明」；入库管理只在右下快捷操作保留一个入口 -->
+                                <Button x:Name="StatusPrimaryButton" Style="{StaticResource AccentButtonStyle}"
+                                        Click="PrimaryAction_Click" Margin="0,16,0,0"
+                                        Height="38" Padding="16,0" CornerRadius="8" MinHeight="0" MinWidth="120"
+                                        HorizontalAlignment="Left" AutomationProperties.Name="{Binding PrimaryActionText}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <FontIcon Glyph="{Binding PrimaryActionGlyph}" FontSize="14" />
+                                        <TextBlock Text="{Binding PrimaryActionText}" FontSize="13.5" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
 
                                 <Grid ColumnSpacing="6" Margin="0,12,0,0" HorizontalAlignment="Left">
                                     <Grid.ColumnDefinitions>
@@ -184,23 +175,8 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <Grid Grid.Row="0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="最近更新" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <Button x:Name="AllGamesButton" Grid.Column="1" VerticalAlignment="Center"
-                                        Click="GoToLibrary_Click" Padding="8,3" MinHeight="0" CornerRadius="7"
-                                        Background="Transparent" BorderThickness="0" AutomationProperties.Name="查看全部游戏">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <TextBlock Text="全部游戏" FontSize="12.5" VerticalAlignment="Center"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <FontIcon Glyph="&#xE76C;" FontSize="10" VerticalAlignment="Center"
-                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
+                            <!-- 不再放「全部游戏」：右下快捷操作里的「入库管理」是进入游戏库的唯一入口 -->
+                            <TextBlock Grid.Row="0" Text="最近更新" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
 
                             <Grid Grid.Row="1" Margin="0,12,0,0">
                                 <ItemsRepeater x:Name="RecentRepeater" ItemsSource="{Binding RecentGames}" VerticalAlignment="Center">

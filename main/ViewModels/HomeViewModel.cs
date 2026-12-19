@@ -103,8 +103,15 @@ public partial class HomeViewModel : ObservableObject
     public string StatusDescription
     {
         get => _statusDescription;
-        set => SetProperty(ref _statusDescription, value);
+        set
+        {
+            if (SetProperty(ref _statusDescription, value))
+                OnPropertyChanged(nameof(HasStatusDescription));
+        }
     }
+
+    /// <summary>有实际提示时才显示说明行；就绪且 Steam 正在运行时，右侧事实列已经说明一切，不再重复一遍。</summary>
+    public bool HasStatusDescription => !string.IsNullOrWhiteSpace(_statusDescription);
 
     private string _statusTone = "ready";
     /// <summary>ready / caution / error；页面据此给状态点与右侧状态徽记着色。</summary>
@@ -293,12 +300,12 @@ public partial class HomeViewModel : ObservableObject
         }
         if (running)
         {
-            return new("ready", "环境就绪",
-                "Steam 正在运行，内核组件已就位。",
+            // 运行状态已经由右侧事实列（Steam 客户端 运行中 / 内核组件 已注入 / 内核版本）说明，不再写一遍同样的句子
+            return new("ready", "环境就绪", "",
                 true, "搜索入库", GlyphSearch);
         }
         return new("ready", "环境就绪",
-            "内核组件已就位。启动 Steam 后即可进入已入库的游戏。",
+            "启动 Steam 后即可进入已入库的游戏。",
             true, "搜索入库", GlyphSearch);
     }
 
@@ -492,8 +499,8 @@ public partial class HomeViewModel : ObservableObject
 
         var readyRunning = DescribeHealth(hasSteam: true, injected: true, running: true);
         if (readyRunning.Tone != "ready" || !readyRunning.IsReady || readyRunning.ActionGlyph != GlyphSearch
-            || readyRunning.Message != "环境就绪" || readyRunning.Description != "Steam 正在运行，内核组件已就位。")
-            return "主页：就绪状态映射不正确";
+            || readyRunning.Message != "环境就绪" || readyRunning.Description.Length != 0)
+            return "主页：就绪且 Steam 运行时不应重复描述已有事实";
 
         if (SummarizeLibrary(0, 0) != "还没有入库游戏") return "主页：空库摘要不正确";
         if (SummarizeLibrary(21, 2) != "自动更新 19 · 固定版本 2") return "主页：入库版本分布摘要不正确";
