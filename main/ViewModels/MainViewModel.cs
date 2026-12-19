@@ -64,7 +64,7 @@ public sealed class MainViewModel
     }
 
     /// <summary>
-    /// 应用初始化：加载配置、检测 Steam 路径、清理旧版代理并确定 Lua 配置目录。
+    /// 应用初始化：加载配置、检测 Steam 路径并确定 Lua 配置目录。
     /// 主页的运行状态检查与轮询由 <see cref="HomeViewModel.ActivateAsync"/> 自己负责。
     /// </summary>
     public async Task InitializeAsync()
@@ -80,11 +80,6 @@ public sealed class MainViewModel
         {
             SteamService.SetSteamPath(steamPath);
             SteamPathDisplay = steamPath;
-            var legacyCleanup = _steamDllService.RemoveLegacyProxy();
-            if (legacyCleanup.error is not null)
-                LogService.Diag($"清理旧版 dwmapi.dll 代理失败：{legacyCleanup.error}");
-            else if (legacyCleanup.removed)
-                LogService.Event("已清理旧版 dwmapi.dll 代理");
         }
         else
         {
