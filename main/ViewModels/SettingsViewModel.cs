@@ -27,10 +27,6 @@ public partial class SettingsViewModel : ObservableObject
     public IAsyncRelayCommand RefreshSudamaCacheCommand { get; }
     public IAsyncRelayCommand SaveSettingsCommand { get; }
     public IAsyncRelayCommand ResetSettingsCommand { get; }
-    public IRelayCommand RefreshOstStatusCommand { get; }
-    public IAsyncRelayCommand InjectOstDllCommand { get; }
-    public IAsyncRelayCommand UnloadOstDllCommand { get; }
-    public IAsyncRelayCommand RestartSteamCommand { get; }
 
     // === 基本设置 ===
     /// <summary>GUI 写入 lua 的目录；改它会同步进内核配置，内核与 GUI 始终共用一个目录</summary>
@@ -414,55 +410,6 @@ public partial class SettingsViewModel : ObservableObject
         set => SetProperty(ref _logMaxLines, value);
     }
 
-    // === OST DLL 状态 ===
-    private bool _isOstInjected;
-
-    public bool IsOstInjected
-    {
-        get => _isOstInjected;
-        set => SetProperty(ref _isOstInjected, value);
-    }
-
-    private string _ostStatusText = "检查中…";
-
-    public string OstStatusText
-    {
-        get => _ostStatusText;
-        set => SetProperty(ref _ostStatusText, value);
-    }
-
-    private string _ostStatusType = "Info";
-
-    public string OstStatusType
-    {
-        get => _ostStatusType;
-        set => SetProperty(ref _ostStatusType, value);
-    }
-
-    private string _ostSourceDir = "";
-
-    public string OstSourceDir
-    {
-        get => _ostSourceDir;
-        set => SetProperty(ref _ostSourceDir, value);
-    }
-
-    private bool _isOstOperating;
-
-    public bool IsOstOperating
-    {
-        get => _isOstOperating;
-        set => SetProperty(ref _isOstOperating, value);
-    }
-
-    private bool _isSteamRunning;
-
-    public bool IsSteamRunning
-    {
-        get => _isSteamRunning;
-        set => SetProperty(ref _isSteamRunning, value);
-    }
-
     // === 状态 ===
     private string _statusMessage = "";
 
@@ -504,10 +451,6 @@ public partial class SettingsViewModel : ObservableObject
         RefreshSudamaCacheCommand = new AsyncRelayCommand(RefreshSudamaCache);
         SaveSettingsCommand = new AsyncRelayCommand(SaveSettingsAsync);
         ResetSettingsCommand = new AsyncRelayCommand(ResetSettingsAsync);
-        RefreshOstStatusCommand = new RelayCommand(RefreshOstStatus);
-        InjectOstDllCommand = new AsyncRelayCommand(InjectOstDllAsync);
-        UnloadOstDllCommand = new AsyncRelayCommand(UnloadOstDllAsync);
-        RestartSteamCommand = new AsyncRelayCommand(RestartSteamAsync);
 
         // 设置变化即自动保存（实时生效）；加载期间由 _isLoading 抑制
         PropertyChanged += (s, e) => SaveAllToConfig();
@@ -687,7 +630,6 @@ public partial class SettingsViewModel : ObservableObject
             LoadSourcesFromConfig(c);
             LoadRequestCodeSources(c);
 
-            RefreshOstStatus();
             RefreshDenuvoModeFromKernel();
             RefreshPresenceFromKernel();
             RefreshFamilyExperimentalConcurrentFromKernel();
@@ -893,7 +835,6 @@ public partial class SettingsViewModel : ObservableObject
         try
         {
             _steamService.DetectSteamPath();      // Steam 路径只走自动检测
-            RefreshOstStatus();
             SetStatus("设置已保存", "Success");
         }
         catch (Exception ex)
@@ -910,95 +851,6 @@ public partial class SettingsViewModel : ObservableObject
         await _configService.ResetAsync();
         LoadFromConfig();
         SetStatus("设置已重置为默认值", "Success");
-    }
-
-    // === OST DLL 操作 ===
-
-    /// <summary>
-    /// 刷新 OST DLL 状态
-    /// </summary>
-    private void RefreshOstStatus()
-    {
-        IsSteamRunning = _steamService.IsSteamRunning();
-        IsOstInjected = _steamDllService.IsOSTDllInjected();
-        OstStatusText = IsOstInjected ? "已注入" : "未注入";
-        OstStatusType = IsOstInjected ? "Success" : "Warning";
-    }
-
-    /// <summary>
-    /// 注入 OST DLL
-    /// </summary>
-    private async Task InjectOstDllAsync()
-    {
-        IsOstOperating = true;
-        SetStatus("正在注入 OST DLL…", "Info");
-
-        try
-        {
-            if (string.IsNullOrEmpty(OstSourceDir))
-            {
-                SetStatus("请先选择 OST DLL 所在的源目录", "Warning");
-                return;
-            }
-
-            if (IsSteamRunning)
-            {
-                SetStatus("Steam 正在运行，请先关闭 Steam 再注入 DLL", "Warning");
-                return;
-            }
-
-            var (success, message) = await _steamDllService.InjectOstDllAsync(OstSourceDir);
-            RefreshOstStatus();
-            SetStatus(message, success ? "Success" : "Error");
-        }
-        catch (Exception ex)
-        {
-            SetStatus($"注入失败：{ex.Message}", "Error");
-        }
-        finally
-        {
-            IsOstOperating = false;
-        }
-    }
-
-    /// <summary>
-    /// 卸载 OST DLL
-    /// </summary>
-    private async Task UnloadOstDllAsync()
-    {
-        IsOstOperating = true;
-        SetStatus("正在卸载 OST DLL…", "Info");
-
-        try
-        {
-            if (IsSteamRunning)
-            {
-                SetStatus("Steam 正在运行，请先关闭 Steam 再卸载 DLL", "Warning");
-                return;
-            }
-
-            var (success, message) = await _steamDllService.UnloadOstDllAsync();
-            RefreshOstStatus();
-            SetStatus(message, success ? "Success" : "Error");
-        }
-        catch (Exception ex)
-        {
-            SetStatus($"卸载失败：{ex.Message}", "Error");
-        }
-        finally
-        {
-            IsOstOperating = false;
-        }
-    }
-
-    /// <summary>
-    /// 重启 Steam
-    /// </summary>
-    private async Task RestartSteamAsync()
-    {
-        SetStatus("正在重启 Steam…", "Info");
-        var (success, message) = await _steamService.RestartSteamAsync();
-        SetStatus(message, success ? "Success" : "Error");
     }
 
     private void SetStatus(string message, string type)
