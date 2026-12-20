@@ -546,6 +546,26 @@
                         <StackPanel x:Name="PaneOther" Spacing="16">
                             <Border Style="{StaticResource SettingsCardStyle}">
                                 <StackPanel>
+                                    <Grid ColumnSpacing="20">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="（实验性）家庭共享并发" Style="{StaticResource CardTitleStyle}" />
+                                            <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                       Text="尝试让家庭共享游戏支持多人同时游玩。实验功能，实际效果取决于 Steam 服务端；修改后需重启 Steam。" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" MinWidth="0"
+                                                      OnContent="已开启" OffContent="已关闭"
+                                                      AutomationProperties.Name="（实验性）家庭共享并发"
+                                                      IsOn="{Binding FamilyExperimentalConcurrentEnabled, Mode=TwoWay}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource SettingsCardStyle}">
+                                <StackPanel>
                                     <TextBlock Text="好友可见性" Style="{StaticResource CardTitleStyle}" />
                                     <Border Style="{StaticResource RowDividerStyle}" />
                                     <Grid ColumnSpacing="20">

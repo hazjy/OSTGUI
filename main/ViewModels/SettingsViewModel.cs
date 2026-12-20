@@ -227,6 +227,46 @@ public partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(PresenceBroadcastEnabled));
     }
 
+    // === 家庭共享并发（实验） ===
+    // 数据源是内核 <Steam>\opensteamtool.toml 的 [family] experimental_concurrent。
+    // 开启需重启 Steam 才安装实验 Hook；关闭会热重载为透传。
+    private bool _familyExperimentalConcurrentEnabled;
+
+    /// <summary>「（实验性）家庭共享并发」：开启写 true，关闭写 false；不写进应用配置</summary>
+    public bool FamilyExperimentalConcurrentEnabled
+    {
+        get => _familyExperimentalConcurrentEnabled;
+        set
+        {
+            if (!SetProperty(ref _familyExperimentalConcurrentEnabled, value)) return;
+            if (_isLoading) return;
+            ApplyFamilyExperimentalConcurrent(value);
+        }
+    }
+
+    private void ApplyFamilyExperimentalConcurrent(bool enabled)
+    {
+        var (ok, message) = _steamDllService.SetFamilyExperimentalConcurrent(enabled);
+        if (!ok)
+        {
+            SetStatus(message, "Error");
+            ToastService.ShowError("家庭共享并发设置写入失败", message);
+            RefreshFamilyExperimentalConcurrentFromKernel();
+            return;
+        }
+
+        LogService.Event(message);
+        SetStatus(message, "Success");
+        (App.MainWindow as MainWindow)?.Notify("家庭共享并发设置已更新", message);
+    }
+
+    /// <summary>从内核配置文件读回 [family] experimental_concurrent（进入设置页时调用）</summary>
+    public void RefreshFamilyExperimentalConcurrentFromKernel()
+    {
+        _familyExperimentalConcurrentEnabled = _steamDllService.GetFamilyExperimentalConcurrent();
+        OnPropertyChanged(nameof(FamilyExperimentalConcurrentEnabled));
+    }
+
     // === 日志显示 ===
     private string _logsText = "";
 
@@ -650,6 +690,7 @@ public partial class SettingsViewModel : ObservableObject
             RefreshOstStatus();
             RefreshDenuvoModeFromKernel();
             RefreshPresenceFromKernel();
+            RefreshFamilyExperimentalConcurrentFromKernel();
             RefreshManifestLuaStateQuiet();
         }
         finally

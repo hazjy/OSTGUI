@@ -145,39 +145,95 @@ public class SteamDllService
 
         try
         {
-            var text = File.Exists(path) ? File.ReadAllText(path) : "";
-            var newline = text.Contains("\r\n") ? "\r\n" : "\n";
-            var lines = text.Length == 0 ? new List<string>() : text.Split(newline).ToList();
-            while (lines.Count > 0 && lines[^1].Trim().Length == 0) lines.RemoveAt(lines.Count - 1);
-
-            var line = $"display = \"{display}\"";
-            var (start, end) = SectionRange(lines, "presence");
-            if (start < 0)
-            {
-                lines.Add("[presence]");
-                lines.Add(line);
-            }
-            else
-            {
-                var replaced = false;
-                for (var i = start + 1; i < end && !replaced; i++)
-                {
-                    if (TryParseKeyLine(lines[i], "display", out _))
-                    {
-                        lines[i] = line;
-                        replaced = true;
-                    }
-                }
-                if (!replaced) lines.Insert(start + 1, line);
-            }
-
-            File.WriteAllText(path, string.Join(newline, lines) + newline);
+            WriteSectionKeyAt(path, "presence", "display", $"display = \"{display}\"");
             return (true, $"已写入 {ConfigFileName}：[presence] display = \"{display}\"（内核立即热重载）");
         }
         catch (Exception ex)
         {
             return (false, $"写入 {ConfigFileName} 失败：{ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// 读取内核 [family] experimental_concurrent。缺文件、缺段、缺键或值非法均按默认关闭（false）处理。
+    /// </summary>
+    public bool GetFamilyExperimentalConcurrent() => ReadFamilyExperimentalConcurrentAt(GetConfigPath());
+
+    /// <summary>
+    /// 写入内核 [family] experimental_concurrent。保留其余内容与注释；段/键缺失时追加。
+    /// 开启需要重启 Steam 才会安装实验 Hook；关闭会热重载为透传。
+    /// </summary>
+    public (bool success, string message) SetFamilyExperimentalConcurrent(bool enabled) =>
+        WriteFamilyExperimentalConcurrentAt(GetConfigPath(), enabled);
+
+    internal static bool ReadFamilyExperimentalConcurrentAt(string? path)
+    {
+        if (path == null || !File.Exists(path)) return false;
+
+        try
+        {
+            var lines = File.ReadAllLines(path).ToList();
+            var (start, end) = SectionRange(lines, "family");
+            if (start < 0) return false;
+
+            for (var i = start + 1; i < end; i++)
+            {
+                if (TryParseKeyLine(lines[i], "experimental_concurrent", out var value)
+                    && bool.TryParse(value, out var enabled))
+                    return enabled;
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    internal static (bool success, string message) WriteFamilyExperimentalConcurrentAt(string? path, bool enabled)
+    {
+        if (path == null)
+            return (false, "Steam 路径未设置，无法定位 opensteamtool.toml");
+
+        try
+        {
+            var value = enabled ? "true" : "false";
+            WriteSectionKeyAt(path, "family", "experimental_concurrent", $"experimental_concurrent = {value}");
+            var note = enabled ? "重启 Steam 后生效" : "内核热重载后停用";
+            return (true, $"已写入 {ConfigFileName}：[family] experimental_concurrent = {value}（{note}）");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"写入 {ConfigFileName} 失败：{ex.Message}");
+        }
+    }
+
+    /// <summary>只改指定 TOML 段内的一个键行；段或键缺失时追加，文件其余内容原样保留。</summary>
+    private static void WriteSectionKeyAt(string path, string section, string key, string line)
+    {
+        var text = File.Exists(path) ? File.ReadAllText(path) : "";
+        var newline = text.Contains("\r\n") ? "\r\n" : "\n";
+        var lines = text.Length == 0 ? new List<string>() : text.Split(newline).ToList();
+        while (lines.Count > 0 && lines[^1].Trim().Length == 0) lines.RemoveAt(lines.Count - 1);
+
+        var (start, end) = SectionRange(lines, section);
+        if (start < 0)
+        {
+            lines.Add($"[{section}]");
+            lines.Add(line);
+        }
+        else
+        {
+            var replaced = false;
+            for (var i = start + 1; i < end && !replaced; i++)
+            {
+                if (TryParseKeyLine(lines[i], key, out _))
+                {
+                    lines[i] = line;
+                    replaced = true;
+                }
+            }
+            if (!replaced) lines.Insert(start + 1, line);
+        }
+
+        File.WriteAllText(path, string.Join(newline, lines) + newline);
     }
 
     /// <summary>定位 TOML 段行范围：段头下一行起、至下一个段头之前；不存在返回 (-1, -1)</summary>
@@ -342,8 +398,9 @@ public class SteamDllService
     }
 
     /// <summary>
-    /// 自检（挂 <c>OSTGUI.exe --trainer-selftest</c> 链）：[presence] display 的读写往返。
-    /// 覆盖只改 display 行、段内与相邻段注释/键不动、缺段追加、非法值拒写四条。全通过返回空串。
+    /// 自检（挂 <c>OSTGUI.exe --trainer-selftest</c> 链）：[presence] display 与
+    /// [family] experimental_concurrent 的读写往返。覆盖只改目标行、其余段与注释不动、
+    /// 缺段追加、非法值拒写/默认关闭。全通过返回空串。
     /// </summary>
     public static string SelfCheck()
     {
@@ -390,6 +447,31 @@ public class SteamDllService
                 return "presence 自检：非法值未被拒绝";
             if (File.ReadAllText(path) != before)
                 return "presence 自检：拒写后文件被改";
+
+            // [family] 实验开关：缺段默认关，追加 true，再原地改回 false，不重复键、不动其它段。
+            if (ReadFamilyExperimentalConcurrentAt(path))
+                return "family 自检：缺段时默认值不是关闭";
+            if (!WriteFamilyExperimentalConcurrentAt(path, true).success)
+                return "family 自检：缺段追加失败";
+            if (!ReadFamilyExperimentalConcurrentAt(path))
+                return "family 自检：写入 true 后回读不是开启";
+            var familyText = File.ReadAllText(path);
+            if (!familyText.Contains("[family]") || !familyText.Contains("experimental_concurrent = true"))
+                return "family 自检：追加内容不匹配";
+            if (!familyText.Contains("paths = []"))
+                return "family 自检：追加时改动了 lua 段";
+            if (!WriteFamilyExperimentalConcurrentAt(path, false).success)
+                return "family 自检：改回 false 失败";
+            if (ReadFamilyExperimentalConcurrentAt(path))
+                return "family 自检：改回 false 后回读仍是开启";
+            familyText = File.ReadAllText(path);
+            if (familyText.Split("experimental_concurrent").Length - 1 != 1)
+                return "family 自检：切换后出现重复键";
+            if (!familyText.Contains("paths = []"))
+                return "family 自检：切换时改动了 lua 段";
+            File.WriteAllText(path, "[family]\nexperimental_concurrent = \"yes\"\n");
+            if (ReadFamilyExperimentalConcurrentAt(path))
+                return "family 自检：非法值没有按默认关闭处理";
 
             return "";
         }
