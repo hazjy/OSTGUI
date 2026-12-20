@@ -178,8 +178,9 @@ public sealed partial class HomePage : Page
     {
         bool fullTitle = contentWidth >= 300;
         HeaderSubtitle.Visibility = fullTitle ? Visibility.Visible : Visibility.Collapsed;
-        // 宽布局与其它页（设置 / 入库管理等）的 32px 页面标题同字号；窄布局才逐级缩小
-        HeaderTitle.FontSize = fullTitle ? 32 : contentWidth >= 220 ? 22 : 20;
+        // 字标是全大写拉丁字母，墨迹比同字号中文矮；其它页标题为 32px，
+        // 字标取 36px，略大一号但不会像按字高对齐那样显得过大。窄布局才逐级缩小。
+        HeaderTitle.FontSize = fullTitle ? 36 : contentWidth >= 220 ? 22 : 20;
 
         bool helpWithText = contentWidth >= 400;
         HeaderHelpText.Visibility = helpWithText ? Visibility.Visible : Visibility.Collapsed;
