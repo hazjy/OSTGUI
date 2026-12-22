@@ -118,8 +118,11 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 
     /// <summary>
     /// 从已加载的配置中应用侧边栏展开状态、宽度与窗口大小/位置。
-    /// 尺寸与位置统一走 Win32（本进程 PerMonitorV2 → 物理像素），存的是
-    /// <c>GetWindowPlacement().rcNormalPosition</c>（**还原态**矩形，最小化/最大化关闭时也正确）。
+    /// 坐标仍是物理像素（本进程 PerMonitorV2），存的是 <c>GetWindowPlacement().rcNormalPosition</c>
+    /// （**还原态**矩形，最小化/最大化关闭时也正确）。
+    /// 位置必须通过 <c>AppWindow.MoveAndResize/Resize</c> 提交：直接对尚未显示的 WinUI HWND 调
+    /// SetWindowPos 只改 Win32 矩形，WinUI 的窗口呈现状态仍记着创建时的默认层叠位置；冷启动
+    /// 首次 Activate 可能先按旧位置露出，再跳到保存位置。
     /// ⚠️ 这里**只做尺寸/位置**，不要调 <c>Maximize()</c> 这类会显示/激活窗口的 API —— 构造函数阶段
     /// 提前激活会让后面注册的 <c>Activated</c> 订阅永久丢失（见 <see cref="ApplyStartupMaximizeIfNeeded"/>）。
     /// </summary>
@@ -153,11 +156,19 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             var hasPosition = config.Window.X >= 0 && config.Window.Y >= 0
                 && IsPointOnScreen((int)config.Window.X, (int)config.Window.Y);
 
-            SetWindowPos(hwnd, IntPtr.Zero,
-                hasPosition ? (int)config.Window.X : 0,
-                hasPosition ? (int)config.Window.Y : 0,
-                width, height,
-                SwpNoZOrder | SwpNoActivate | (hasPosition ? 0u : SwpNoMove));
+            var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
+            var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
+            if (appWindow is null)
+            {
+                LogService.Diag("[Window] 应用启动位置失败：取不到 AppWindow");
+                return;
+            }
+
+            // 通过 AppWindow 提交位置，让 WinUI 的呈现状态与 HWND 一致；Activate 的首帧就在目标位置。
+            if (hasPosition)
+                appWindow.MoveAndResize(new Windows.Graphics.RectInt32((int)config.Window.X, (int)config.Window.Y, width, height));
+            else
+                appWindow.Resize(new Windows.Graphics.SizeInt32(width, height));
         }
         catch { }
     }
@@ -217,9 +228,6 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
     private const uint WmGetMinMaxInfo = 0x0024;
     private const uint WmEnterSizeMove = 0x0231;
     private const uint WmExitSizeMove = 0x0232;
-    private const uint SwpNoMove = 0x0002;
-    private const uint SwpNoZOrder = 0x0004;
-    private const uint SwpNoActivate = 0x0010;
     private const uint MonitorDefaultToNearest = 0x00000002;
 
     private IntPtr _hwnd;
@@ -321,9 +329,6 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 
     [DllImport("user32.dll")]
     private static extern bool GetWindowPlacement(IntPtr hWnd, ref WindowPlacement placement);
-
-    [DllImport("user32.dll")]
-    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
 
     [DllImport("user32.dll")]
     private static extern bool IsZoomed(IntPtr hWnd);
