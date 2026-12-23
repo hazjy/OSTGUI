@@ -2,6 +2,24 @@
 
 > 面向使用者。开发与机制文档在 `docs/dev/`，逐版本改动在 `docs/changelog/`。
 
+## 入库基本概念
+
+**入库**是为某个游戏生成 `<Steam>\config\lua\<AppID>.lua`，并准备下载所需清单和密钥的过程。入库完成后，游戏会出现在 Steam 库中；游戏文件仍由 Steam 下载和更新。
+
+| 术语 | 含义 |
+|---|---|
+| **AppID** | Steam 给游戏或 DLC 分配的数字编号。OSTGUI 用主游戏的 AppID 作为 `<AppID>.lua` 的文件名。 |
+| **depot** | Steam 将游戏内容分成的独立部分，例如本体、DLC、语言包各有自己的 depot，每个 depot 有独立的数字 ID。游戏更新时 depot ID 不变。 |
+| **清单（manifest）** | 某个 depot 在指定版本下的文件列表，记录该版本要下载的文件和校验信息。Steam 需要有对应清单才能下载这个 depot。 |
+| **gid（Manifest ID）** | 一份清单的版本编号。同一个 depot 更新后会得到新的 gid；Lua 里用 `setManifestid` 写入 gid，可以固定使用该版本。 |
+| **depot key（密钥）** | 解密某个 depot 内容的密钥，按 depot 区分。需要密钥的 depot 缺少对应 key 时，下载会报错；公开 depot 或与其他游戏共用公开内容的 depot 不需要单独提供 key。 |
+| **访问令牌（token）** | 部分受限游戏向 Steam 查询信息（appinfo）时需要。它由密钥源提供，与 depot key 用途不同。 |
+| **清单源** | 直接提供清单文件的来源，例如 MHub、Hubcap。入库时可按 depot 和 gid 下载或生成清单。 |
+| **请求码** | Steam 客户端从内容服务器（CDN）下载清单时使用的临时码。没有提前准备清单时，内核可在运行时通过请求码源取得请求码，让 Steam 现场获取清单。 |
+| **请求码源** | 提供请求码的来源，在 Steam 下载阶段使用。它与入库阶段直接下载清单的清单源是两套配置。 |
+| **密钥源** | 提供 depot key 和访问令牌的来源。本程序使用 Sudama 更新两类缓存，它不提供清单。 |
+| **Lua 配置** | 内核读取的入库结果，位于 `<Steam>\config\lua\<AppID>.lua`，记录解锁的 AppID、depot 密钥、访问令牌和固定版本等信息。 |
+
 ## 快速开始
 
 1. 把内核两个 DLL 复制到 Steam 根目录（见 [01-安装](01-安装.md)）。
