@@ -55,6 +55,12 @@ build-aot.bat          :: Release Native AOT 发布，并检查宿主
 
 用户安装与操作说明在 [`../guide/README.md`](../guide/README.md)，各版本变化见 [GitHub Releases](https://github.com/hazjy/OSTGUI/releases)。
 
+## 改动约定
+
+- 构建、发布与自检命令见 [开发与验证](testing.md)；新增或修改纯逻辑时同步更新对应 `SelfCheck`，并先确认错误断言会失败。
+- 纯逻辑自检不覆盖 WinUI 窗口、Steam 交互和外部服务；这些改动按 `testing.md` 手工验收，并在交付说明中写清实际验证范围。
+- 通用编程、验证和文档记录纪律见工作区根目录 `PREFERENCES.md`。
+
 ## 写作与维护规则
 
 - 稳定事实写入 `architecture.md` 或所属子系统文档；一次性调试记录、版本对比和运行日志留在提交信息、故障单或 Release。
