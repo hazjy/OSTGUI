@@ -19,7 +19,7 @@ namespace OSTGUI.Views;
 ///  · 关掉 RichEditBox 自带撤销（<c>UndoLimit = 0</c>）：逐 token 上色会往它的撤销队列里塞格式变更，
 ///    Ctrl+Z 会先撤销看不见的东西；改用 <see cref="EditorHistory"/> 的整段文本快照；
 ///  · 保存仍走 <see cref="LuaConfigService.WriteLuaFileAsync"/> 的原子写，内核 LuaFileWatcher 热重载，无需重启 Steam。
-/// ⚠️ AOT：本视图不写 <c>{Binding}</c>，所有控件属性都在 code-behind 赋值（见 REF-AOT适配 §1）。
+/// ⚠️ AOT：本视图不写 <c>{Binding}</c>，所有控件属性都在 code-behind 赋值（见 docs/dev/subsystems/packaging-and-aot.md）。
 /// </summary>
 public sealed partial class LuaEditorView : UserControl
 {

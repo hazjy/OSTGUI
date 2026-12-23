@@ -147,7 +147,7 @@ public class OnlineFixService
             return (false, "Steam 未运行，请先启动并登录 Steam（需在线模式）");
 
         // 优先由 Steam 启动宿主：只有 Steam 拉起的进程树才拿得到叠加层（2026-11-17 实测，
-        // 见 docs/dev/REF-联机.md）。没有登记快捷方式时返回 null，落到下面的老路径。
+        // 见 docs/dev/subsystems/online.md）。没有登记快捷方式时返回 null，落到下面的老路径。
         var viaSteam = TryStartHostViaSteam(gameExe, sessionAppId, viaAppIdFile);
         if (viaSteam is not null)
             return viaSteam.Value;

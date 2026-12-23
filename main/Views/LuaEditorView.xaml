@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- 应用内 Lua 编辑器：RichEditBox + 手写词法上色。
-         ⚠️ AOT：本视图不用 {Binding}（源生成成员在 AOT 下绑定提供器看不到，见 REF-AOT适配 §1），
+         ⚠️ AOT：本视图不用 {Binding}（源生成成员在 AOT 下绑定提供器看不到，见 docs/dev/subsystems/packaging-and-aot.md），
          所有文本都在 code-behind 直接赋值。
          ⚠️ 自身不写死 MinWidth/MinHeight：写死会比 ContentDialog 能给的内容区还大，
             窗口一缩小整块被裁（底部 status 行、编辑框下边框消失）。改成按 XamlRoot 自适应，

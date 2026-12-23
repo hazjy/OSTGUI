@@ -190,7 +190,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             if (hwnd == IntPtr.Zero) return;
 
             var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
-            // AOT 下对 WinRT 投影对象做 `is 派生类` 静默判负（见 REF-AOT适配 §三），必须走 As<T>()
+            // AOT 下对 WinRT 投影对象做 `is 派生类` 静默判负（见 docs/dev/subsystems/packaging-and-aot.md），必须走 As<T>()
             var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
             if (appWindow is null)
             {

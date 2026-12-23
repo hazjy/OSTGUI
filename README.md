@@ -71,8 +71,10 @@ docs/                guide（用户手册）、dev（开发文档）
 | 内容 | 位置 |
 |---|---|
 | **用户手册（安装 / 入库 / 联机 / 排查）** | [`docs/guide/`](docs/guide/README.md) |
-| 架构地图（目录树）、模块链路、已知限制 | `docs/dev/DEV-NOTES.md` |
-| 各领域机制与实测结论 | `docs/dev/REF-*.md` |
+| 上手入口、构建验证与文档索引 | [`docs/dev/README.md`](docs/dev/README.md) |
+| 架构总览（进程、模块、主流程） | [`docs/dev/architecture.md`](docs/dev/architecture.md) |
+| 开发与验证（构建、自检、手工验收） | [`docs/dev/testing.md`](docs/dev/testing.md) |
+| 各领域机制、约束与代码入口 | [`docs/dev/subsystems/`](docs/dev/subsystems/) |
 | 逐版本改动 | [GitHub Releases](https://github.com/hazjy/OSTGUI/releases) |
 | 第三方组件与许可 | [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) |
 

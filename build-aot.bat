@@ -10,7 +10,7 @@ rem    - PublishAot=true          real AOT (no coreclr.dll, no OSTGUI.dll)
 rem    - PublishSingleFile=false  WinUI 3 does not support single-file
 rem    - PublishTrimmed must NOT be set: AOT implies trimming and
 rem      passing PublishTrimmed=false makes MSBuild fail
-rem  See docs\dev\REF-AOT适配.md for the pitfalls we hit.
+rem  See docs\dev\subsystems\packaging-and-aot.md for the pitfalls we hit.
 rem
 rem  NOTE: OUT deliberately has NO trailing backslash. With one, the
 rem  closing quote in /p:PublishDir="%OUT%\" gets escaped and MSBuild

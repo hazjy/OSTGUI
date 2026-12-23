@@ -132,7 +132,7 @@ public partial class OnlineViewModel : ObservableObject
 
     // 「其他」页 —— 宿主会话：游戏 AppID（查询定位游戏程序）与定位结果
     // （宿主会话 = OnlineHost.exe 以会话身份拉起游戏；不经 Steam 启动，游戏侧因此拿到
-    //  会话身份的 SteamAppId 环境变量。见 ZSteamTool/docs/dev/REF-内核-联机会话.md）
+    //  会话身份的 SteamAppId 环境变量。见 ZSteamTool/docs/dev/subsystems/online.md）
     private string _hostGameAppId = "";
 
     public string HostGameAppId

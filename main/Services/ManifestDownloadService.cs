@@ -243,7 +243,7 @@ public class ManifestDownloadService
     /// 多源级联（2026-10-24 加）：按 <see cref="ManifestSource.Priority"/> 依次尝试所有
     /// **已启用 + 已接入 + 能按 depot+gid 点播**的源，任一成功即返回。
     /// 落地前必须校验内层清单 magic（<c>0x71F617D0</c>）——投喂 zip 外壳或错误页会被 Steam
-    /// 当损坏清单删掉，看起来像"投喂完全没生效"（见 REF-清单与版本.md）。
+    /// 当损坏清单删掉，看起来像"投喂完全没生效"（见 docs/dev/subsystems/manifests-and-sources.md）。
     ///
     /// 成功返回落盘文件路径；全部源都失败返回 null——失败细节（状态码 / 异常）在方法内写日志，
     /// 调用方只负责汇总，避免两个调用点各写一份措辞。
