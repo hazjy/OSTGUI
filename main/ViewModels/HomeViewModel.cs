@@ -110,7 +110,7 @@ public partial class HomeViewModel : ObservableObject
         }
     }
 
-    /// <summary>有实际提示时才显示说明行；就绪且 Steam 正在运行时，右侧事实列已经说明一切，不再重复一遍。</summary>
+    /// <summary>有未就绪原因时才显示说明行；就绪后右侧事实列已经说明状态，不再重复。</summary>
     public bool HasStatusDescription => !string.IsNullOrWhiteSpace(_statusDescription);
 
     private string _statusTone = "ready";
@@ -266,7 +266,7 @@ public partial class HomeViewModel : ObservableObject
             KernelVersionText = !string.IsNullOrWhiteSpace(version) ? version : "—";
         }
 
-        ApplyHealth(DescribeHealth(hasSteam, injected, running));
+        ApplyHealth(DescribeHealth(hasSteam, injected));
     }
 
     private void ApplyHealth(HomeHealth health)
@@ -283,8 +283,8 @@ public partial class HomeViewModel : ObservableObject
         string Tone, string Message, string Description,
         bool IsReady, string ActionText, string ActionGlyph);
 
-    /// <summary>纯逻辑：三种运行环境状态的文案与主操作，自检覆盖。</summary>
-    internal static HomeHealth DescribeHealth(bool hasSteam, bool injected, bool running)
+    /// <summary>纯逻辑：三种环境状态的文案与主操作，自检覆盖。运行时状态由右侧事实列展示。</summary>
+    internal static HomeHealth DescribeHealth(bool hasSteam, bool injected)
     {
         if (!hasSteam)
         {
@@ -298,14 +298,7 @@ public partial class HomeViewModel : ObservableObject
                 "Steam 目录中缺少关键 DLL，请重新部署内核组件后再查看运行状态。",
                 false, "查看安装说明", GlyphInfo);
         }
-        if (running)
-        {
-            // 运行状态已经由右侧事实列（Steam 客户端 运行中 / 内核组件 已注入 / 内核版本）说明，不再写一遍同样的句子
-            return new("ready", "环境就绪", "",
-                true, "搜索入库", GlyphSearch);
-        }
-        return new("ready", "环境就绪",
-            "启动 Steam 后即可进入已入库的游戏。",
+        return new("ready", "环境就绪", "",
             true, "搜索入库", GlyphSearch);
     }
 
@@ -482,25 +475,21 @@ public partial class HomeViewModel : ObservableObject
     /// <summary>主页纯逻辑自检：状态文案与主操作、计数摘要、最近更新排序与过滤。失败返回原因，全部通过返回空串。</summary>
     public static string SelfCheck()
     {
-        var missingSteam = DescribeHealth(hasSteam: false, injected: false, running: false);
+        var missingSteam = DescribeHealth(hasSteam: false, injected: false);
         if (missingSteam.Tone != "error" || missingSteam.IsReady || missingSteam.ActionText != "查看安装说明"
             || missingSteam.Message != "未发现 Steam")
             return "主页：未发现 Steam 的状态映射不正确";
 
-        var missingDll = DescribeHealth(hasSteam: true, injected: false, running: true);
+        var missingDll = DescribeHealth(hasSteam: true, injected: false);
         if (missingDll.Tone != "caution" || missingDll.IsReady || missingDll.ActionText != "查看安装说明"
             || missingDll.Message != "缺少关键 DLL")
             return "主页：缺少关键 DLL 的状态映射不正确";
 
-        var readyStopped = DescribeHealth(hasSteam: true, injected: true, running: false);
-        if (readyStopped.Tone != "ready" || !readyStopped.IsReady || readyStopped.ActionText != "搜索入库"
-            || !readyStopped.Description.Contains("Steam 后"))
-            return "主页：Steam 未运行但内核齐全时应仍可入库，且提示启动 Steam";
-
-        var readyRunning = DescribeHealth(hasSteam: true, injected: true, running: true);
-        if (readyRunning.Tone != "ready" || !readyRunning.IsReady || readyRunning.ActionGlyph != GlyphSearch
-            || readyRunning.Message != "环境就绪" || readyRunning.Description.Length != 0)
-            return "主页：就绪且 Steam 运行时不应重复描述已有事实";
+        var ready = DescribeHealth(hasSteam: true, injected: true);
+        if (ready.Tone != "ready" || !ready.IsReady || ready.ActionText != "搜索入库"
+            || ready.ActionGlyph != GlyphSearch || ready.Message != "环境就绪"
+            || ready.Description.Length != 0)
+            return "主页：环境就绪时不应再显示状态说明";
 
         if (SummarizeLibrary(0, 0) != "还没有入库游戏") return "主页：空库摘要不正确";
         if (SummarizeLibrary(21, 2) != "自动更新 19 · 固定版本 2") return "主页：入库版本分布摘要不正确";
