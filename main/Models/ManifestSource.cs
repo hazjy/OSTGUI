@@ -209,8 +209,8 @@ public partial class ManifestSource
         // 整包源目前没有启用的：Ryuu 的点播腿被站点移除后只剩整包，而清单侧已有 Hubcap
         // （直接去 Steam 取单份）覆盖，密钥侧有 Sudama，运行时还有请求码兜底，整包收益不足。
         // 能力保留在 ManifestSource.WholeAppFetch + ManifestDownloadService.DownloadWholeAppAsync，
-        // 供将来只提供 zip 的源（Walftech / lua.tools）复用。理由与重开条件见
-        // doc/TODO/挂起/261030-Ryuu整包腿接入.md。
+        // 供将来只提供 zip 的源（Walftech / lua.tools）复用。不启用理由见
+        // Doc/TODO/已否决/261030-Ryuu整包腿接入.md。
     };
 
     /// <summary>
