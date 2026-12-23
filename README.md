@@ -63,7 +63,7 @@ VS 的 MSBuild 路径自动探测（VS 18 / 17 × Community / Professional / Ent
 main/                WinUI 3 主程序（Pages / Views / ViewModels / Services / Models / SteamApi）
 NoSteamLauncher/     免 Steam 部署类库，第三方二进制以 EmbeddedResource 内嵌
 OnlineHost/          联机宿主，独立 exe，随 GUI 发布
-docs/                guide（用户手册）、changelog（逐版本更新说明）、dev（开发文档）
+docs/                guide（用户手册）、dev（开发文档）
 ```
 
 ## 文档
@@ -73,7 +73,7 @@ docs/                guide（用户手册）、changelog（逐版本更新说明
 | **用户手册（安装 / 入库 / 联机 / 排查）** | [`docs/guide/`](docs/guide/README.md) |
 | 架构地图（目录树）、模块链路、已知限制 | `docs/dev/DEV-NOTES.md` |
 | 各领域机制与实测结论 | `docs/dev/REF-*.md` |
-| 逐版本改动 | `docs/changelog/` |
+| 逐版本改动 | [GitHub Releases](https://github.com/hazjy/OSTGUI/releases) |
 | 第三方组件与许可 | [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) |
 
 ## 免责声明

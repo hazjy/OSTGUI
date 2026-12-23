@@ -1,6 +1,6 @@
 # OSTGUI 用户手册
 
-> 面向使用者。开发与机制文档在 `docs/dev/`，逐版本改动在 `docs/changelog/`。
+> 面向使用者。开发与机制文档在 `docs/dev/`，逐版本改动见 [GitHub Releases](https://github.com/hazjy/OSTGUI/releases)。
 
 ## 入库基本概念
 

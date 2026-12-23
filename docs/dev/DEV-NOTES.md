@@ -99,7 +99,7 @@ OpenSteamToolGUI/                       GUI 仓库
 │  ├─ Services/                         5 个：Steamless · GBE · 编排 · 根目录解析
 │  └─ Resources/                        Plugins / emu / Bypass
 ├─ OnlineHost/                          联机宿主，独立 exe（3 文件）
-├─ docs/                                guide 10 · dev 15 · changelog 27
+├─ docs/                                guide 10 · dev 15
 ├─ build-jit.bat                        日常构建
 ├─ build-aot.bat                        发布构建
 └─ OSTGUI.sln
