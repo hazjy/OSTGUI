@@ -136,6 +136,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             // 侧边栏宽度可配置（配置文件 NavigationPaneWidth，默认 360）
             if (config.Window.NavigationPaneWidth >= 150 && config.Window.NavigationPaneWidth <= 600)
                 MainNavView.OpenPaneLength = config.Window.NavigationPaneWidth;
+            ApplyNavigationFolding();
 
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             if (hwnd == IntPtr.Zero) return;
@@ -222,6 +223,76 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
             MainNavView.OpenPaneLength = width;
     }
 
+    private bool _suppressNavigationSelection;
+
+    private readonly record struct NavEntry(string Tag, string Label, string Glyph);
+    private static readonly NavEntry[] FoldableNavEntries =
+    [
+        new("search", "搜索入库", "\uE721"),
+        new("library", "入库管理", "\uE8F1"),
+        new("achievement", "成就", "\uE7C1"),
+        new("trainer", "修改器", "\uE90F"),
+        new("online", "联机", "\uE774"),
+        new("denuvo", "Denuvo", "\uEA18"),
+        new("nosteam", "模拟器", "\uEA86"),
+    ];
+
+    private static NavigationViewItem CreateNavigationItem(string tag, string label, string glyph) =>
+        new() { Tag = tag, Content = label, Icon = new FontIcon { Glyph = glyph } };
+
+    /// <summary>
+    /// 按配置重建导航：常用页在顶层，「更多工具」分组只是展开按钮。
+    /// 不搬运已经生成的 NavigationViewItem：跨 MenuItems 集合搬运会让 WinUI 图标容器偶发绘制残缺，
+    /// 每次都创建全新的项；全部取消勾选时连分组本身都不创建。当前页保持选中并按需展开分组。
+    /// </summary>
+    public void ApplyNavigationFolding()
+    {
+        var folded = new HashSet<string>(_mainVM.ConfigService.Config.Window.FoldedNavigationTags ?? [], StringComparer.Ordinal);
+        var selectedTag = (MainNavView.SelectedItem as NavigationViewItem)?.Tag as string;
+        var groupWasExpanded = MainNavView.MenuItems.OfType<NavigationViewItem>()
+            .FirstOrDefault(i => i.MenuItems.Count > 0)?.IsExpanded == true;
+        _suppressNavigationSelection = true;
+        try
+        {
+            MainNavView.MenuItems.Clear();
+            MainNavView.MenuItems.Add(CreateNavigationItem("home", "主页", "\uE80F"));
+
+            NavigationViewItem? moreTools = null;
+            // 设置页在底部菜单，不随主菜单重建；它自己也会改折叠范围，必须恢复选中。
+            NavigationViewItem? restoredSelection = selectedTag == "settings" ? NavSettings : null;
+            foreach (var entry in FoldableNavEntries)
+            {
+                var item = CreateNavigationItem(entry.Tag, entry.Label, entry.Glyph);
+                if (folded.Contains(entry.Tag))
+                {
+                    moreTools ??= new NavigationViewItem
+                    {
+                        Content = "更多工具",
+                        Icon = new FontIcon { Glyph = "\uE712" },
+                        SelectsOnInvoked = false,
+                    };
+                    moreTools.MenuItems.Add(item);
+                }
+                else
+                {
+                    MainNavView.MenuItems.Add(item);
+                }
+                if (entry.Tag == selectedTag) restoredSelection = item;
+            }
+
+            if (moreTools is not null)
+            {
+                var selectedIsFoldableChild = restoredSelection is not null && folded.Contains(selectedTag ?? string.Empty);
+                moreTools.IsExpanded = groupWasExpanded || selectedIsFoldableChild;
+                MainNavView.MenuItems.Add(moreTools);
+            }
+            if (restoredSelection is not null) MainNavView.SelectedItem = restoredSelection;
+        }
+        finally
+        {
+            _suppressNavigationSelection = false;
+        }
+    }
     private const int MinWindowWidth = 800;
     private const int MinWindowHeight = 560;
     private const int GwlWndProc = -4;
@@ -560,6 +631,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
+        if (_suppressNavigationSelection) return;
         if (args.SelectedItem is not NavigationViewItem item || item.Tag is not string tag)
             return;
 

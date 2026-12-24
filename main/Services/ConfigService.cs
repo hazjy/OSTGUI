@@ -162,6 +162,10 @@ public class ConfigService
 
         if (config.Window.Width <= 0) config.Window.Width = defaults.Window.Width;
         if (config.Window.Height <= 0) config.Window.Height = defaults.Window.Height;
+        config.Window.FoldedNavigationTags ??= defaults.Window.FoldedNavigationTags.ToList();
+        var foldable = OSTGUI.Models.Config.WindowConfig.FoldableNavigationTags.ToHashSet(StringComparer.Ordinal);
+        config.Window.FoldedNavigationTags = config.Window.FoldedNavigationTags
+            .Where(foldable.Contains).Distinct(StringComparer.Ordinal).ToList();
     }
 
 
@@ -205,9 +209,9 @@ public class ConfigService
                     return $"配置结构自检：字段 {t.Name}.{p.Name} 在分组类型里重复出现";
             }
 
-        // 叶子字段总数 40（AppConfig 自身只放分组与版本号，NoSteam.Advanced 是嵌套容器）
-        if (contained.Count != 40)
-            return $"配置结构自检：分组合计应有 40 个字段，实为 {contained.Count}（增删字段后请同步这条断言）";
+        // 叶子字段总数 41（AppConfig 自身只放分组与版本号，NoSteam.Advanced 是嵌套容器）
+        if (contained.Count != 41)
+            return $"配置结构自检：分组合计应有 41 个字段，实为 {contained.Count}（增删字段后请同步这条断言）";
 
         var ctx = new AppJsonConfigContext(new System.Text.Json.JsonSerializerOptions());
         var cfg = AppConfig.GetDefault();
@@ -258,6 +262,13 @@ public class ConfigService
         if (round is null) return "配置结构自检：往返反序列化返回 null";
         var roundJson = System.Text.Json.JsonSerializer.Serialize(round, ctx.AppConfig);
         if (roundJson != json) return "配置结构自检：序列化 → 反序列化 → 再序列化 不一致";
+
+        var normalized = AppConfig.GetDefault();
+        if (normalized.Window.FoldedNavigationTags.Count != 0) return "配置结构自检：导航折叠范围默认应为空";
+        normalized.Window.FoldedNavigationTags = ["nosteam", "bogus", "nosteam"];
+        MergeDefaults(normalized, AppConfig.GetDefault());
+        if (!normalized.Window.FoldedNavigationTags.SequenceEqual(["nosteam"]))
+            return "配置结构自检：折叠导航项没有过滤未知/重复 Tag";
 
         return string.Empty;
     }

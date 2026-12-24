@@ -62,40 +62,8 @@
             PaneOpening="MainNavView_PaneOpening"
             PaneClosing="MainNavView_PaneClosing">
 
-<NavigationView.MenuItems>
-                <NavigationViewItem x:Name="NavHome" Tag="home">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.Content>主页</NavigationViewItem.Content>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavSearch" Tag="search">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE721;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.Content>搜索入库</NavigationViewItem.Content>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavLibrary" Tag="library">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.Content>入库管理</NavigationViewItem.Content>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavAchievement" Tag="achievement">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C1;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.Content>成就</NavigationViewItem.Content>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavTrainer" Tag="trainer">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE90F;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.Content>修改器</NavigationViewItem.Content>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavOnline" Tag="online">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE774;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.Content>联机</NavigationViewItem.Content>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavDenuvo" Tag="denuvo">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xEA18;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.Content>Denuvo</NavigationViewItem.Content>
-                </NavigationViewItem>
-                <NavigationViewItem x:Name="NavNoSteam" Tag="nosteam">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE711;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.Content>模拟器</NavigationViewItem.Content>
-                </NavigationViewItem>
-            </NavigationView.MenuItems>
+            <!-- 导航项由 ApplyNavigationFolding 按用户配置创建新实例；不要复用/搬运已生成的 NavigationViewItem，否则图标容器可能绘制残缺。 -->
+            <NavigationView.MenuItems />
 
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem x:Name="NavRestartSteam" SelectsOnInvoked="False" Tapped="NavRestartSteam_Tapped">

@@ -489,21 +489,29 @@ public sealed partial class HomePage : Page
         if (App.MainWindow is not MainWindow mainWin) return;
         var nav = mainWin.NavView;
 
-        foreach (var item in nav.MenuItems.OfType<NavigationViewItem>())
+        if (FindNavigationItem(nav.MenuItems, tag) is { } item)
         {
-            if (item.Tag?.ToString() == tag)
+            nav.SelectedItem = item;
+            return;
+        }
+        if (FindNavigationItem(nav.FooterMenuItems, tag) is { } footerItem)
+        {
+            nav.SelectedItem = footerItem;
+        }
+    }
+
+    /// <summary>找到叶子导航项；子项在折叠分组里时先展开父项，保证选中项可见。</summary>
+    private static NavigationViewItem? FindNavigationItem(IEnumerable<object> items, string tag)
+    {
+        foreach (var item in items.OfType<NavigationViewItem>())
+        {
+            if (item.Tag?.ToString() == tag) return item;
+            if (FindNavigationItem(item.MenuItems, tag) is { } nested)
             {
-                nav.SelectedItem = item;
-                return;
+                item.IsExpanded = true;
+                return nested;
             }
         }
-        foreach (var item in nav.FooterMenuItems.OfType<NavigationViewItem>())
-        {
-            if (item.Tag?.ToString() == tag)
-            {
-                nav.SelectedItem = item;
-                return;
-            }
-        }
+        return null;
     }
 }

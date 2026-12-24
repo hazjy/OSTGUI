@@ -126,6 +126,56 @@ public partial class SettingsViewModel : ObservableObject
         && v is >= 150 and <= 600
         && v != (int)_configService.Config.Window.NavigationPaneWidth;
 
+    // === 侧边栏「更多工具」折叠范围（勾选即自动保存） ===
+    private bool _foldSearch;
+    public bool FoldSearch
+    {
+        get => _foldSearch;
+        set => SetProperty(ref _foldSearch, value);
+    }
+
+    private bool _foldLibrary;
+    public bool FoldLibrary
+    {
+        get => _foldLibrary;
+        set => SetProperty(ref _foldLibrary, value);
+    }
+
+    private bool _foldAchievement;
+    public bool FoldAchievement
+    {
+        get => _foldAchievement;
+        set => SetProperty(ref _foldAchievement, value);
+    }
+
+    private bool _foldTrainer;
+    public bool FoldTrainer
+    {
+        get => _foldTrainer;
+        set => SetProperty(ref _foldTrainer, value);
+    }
+
+    private bool _foldOnline;
+    public bool FoldOnline
+    {
+        get => _foldOnline;
+        set => SetProperty(ref _foldOnline, value);
+    }
+
+    private bool _foldDenuvo;
+    public bool FoldDenuvo
+    {
+        get => _foldDenuvo;
+        set => SetProperty(ref _foldDenuvo, value);
+    }
+
+    private bool _foldNoSteam;
+    public bool FoldNoSteam
+    {
+        get => _foldNoSteam;
+        set => SetProperty(ref _foldNoSteam, value);
+    }
+
     // === D 加密模式 ===
     // 唯一数据源是内核的 <Steam>\opensteamtool.toml（[denuvo] mode），不写进应用配置；
     // 内核热重载该文件，所以这里改完立即生效，无需重启 Steam。
@@ -620,6 +670,14 @@ public partial class SettingsViewModel : ObservableObject
             DefaultAddAllDlc = c.Install.AddAllDlc;
             StFixedVersionDefault = c.Install.FixedVersion;
             NavigationPaneWidthInput = ((int)c.Window.NavigationPaneWidth).ToString();
+            var folded = c.Window.FoldedNavigationTags;
+            FoldSearch = folded.Contains("search");
+            FoldLibrary = folded.Contains("library");
+            FoldAchievement = folded.Contains("achievement");
+            FoldTrainer = folded.Contains("trainer");
+            FoldOnline = folded.Contains("online");
+            FoldDenuvo = folded.Contains("denuvo");
+            FoldNoSteam = folded.Contains("nosteam");
             ThemeMode = c.Appearance.ThemeMode;
             BackdropIndex = c.Appearance.BackdropMode switch { "none" => 0, "acrylic" => 2, _ => 1 };
             UpdateCheckEnabled = c.Update.UpdateCheckEnabled;
@@ -803,6 +861,14 @@ public partial class SettingsViewModel : ObservableObject
                 c.Install.FixedVersion = StFixedVersionDefault;
                 c.Appearance.ThemeMode = ThemeMode;
                 c.Appearance.BackdropMode = BackdropMode;
+                c.Window.FoldedNavigationTags = new List<string>();
+                if (FoldSearch) c.Window.FoldedNavigationTags.Add("search");
+                if (FoldLibrary) c.Window.FoldedNavigationTags.Add("library");
+                if (FoldAchievement) c.Window.FoldedNavigationTags.Add("achievement");
+                if (FoldTrainer) c.Window.FoldedNavigationTags.Add("trainer");
+                if (FoldOnline) c.Window.FoldedNavigationTags.Add("online");
+                if (FoldDenuvo) c.Window.FoldedNavigationTags.Add("denuvo");
+                if (FoldNoSteam) c.Window.FoldedNavigationTags.Add("nosteam");
                 c.Update.UpdateCheckEnabled = UpdateCheckEnabled;
                 c.Update.ShowVersionChangeNotifications = ShowVersionChangeNotifications;
                 c.Logging.MaxLines = (int)LogMaxLines;
@@ -850,6 +916,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         await _configService.ResetAsync();
         LoadFromConfig();
+        if (App.MainWindow is MainWindow mainWindow) mainWindow.ApplyNavigationFolding();
         SetStatus("设置已重置为默认值", "Success");
     }
 

@@ -324,6 +324,32 @@
                                                     VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Grid>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="收进「更多工具」的页面" Style="{StaticResource SettingTitleStyle}" />
+                                        <TextBlock Style="{StaticResource SettingDescriptionStyle}"
+                                                   Text="勾选后，对应入口收进侧边栏的「更多工具」分组；全部取消时不显示该分组。修改即时生效并保存。" />
+                                        <Grid ColumnSpacing="24" RowSpacing="2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <CheckBox Grid.Row="0" Grid.Column="0" Content="搜索入库" IsChecked="{Binding FoldSearch, Mode=TwoWay}" Click="NavigationFold_Click" />
+                                            <CheckBox Grid.Row="0" Grid.Column="1" Content="入库管理" IsChecked="{Binding FoldLibrary, Mode=TwoWay}" Click="NavigationFold_Click" />
+                                            <CheckBox Grid.Row="1" Grid.Column="0" Content="成就" IsChecked="{Binding FoldAchievement, Mode=TwoWay}" Click="NavigationFold_Click" />
+                                            <CheckBox Grid.Row="1" Grid.Column="1" Content="修改器" IsChecked="{Binding FoldTrainer, Mode=TwoWay}" Click="NavigationFold_Click" />
+                                            <CheckBox Grid.Row="2" Grid.Column="0" Content="联机" IsChecked="{Binding FoldOnline, Mode=TwoWay}" Click="NavigationFold_Click" />
+                                            <CheckBox Grid.Row="2" Grid.Column="1" Content="Denuvo" IsChecked="{Binding FoldDenuvo, Mode=TwoWay}" Click="NavigationFold_Click" />
+                                            <CheckBox Grid.Row="3" Grid.Column="0" Content="模拟器" IsChecked="{Binding FoldNoSteam, Mode=TwoWay}" Click="NavigationFold_Click" />
+                                        </Grid>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>

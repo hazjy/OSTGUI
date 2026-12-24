@@ -13,4 +13,10 @@ public class WindowConfig
     public bool IsMaximized { get; set; }
     public bool IsNavigationPaneOpen { get; set; } = true;
     public double NavigationPaneWidth { get; set; } = 200;
+
+    /// <summary>可以收进侧边栏「更多工具」分组的页面 Tag（主页与底部入口不参与）。</summary>
+    public static readonly string[] FoldableNavigationTags = ["search", "library", "achievement", "trainer", "online", "denuvo", "nosteam"];
+
+    /// <summary>用户选择收进「更多工具」的页面 Tag；默认不折叠，空列表时隐藏该分组。</summary>
+    public List<string> FoldedNavigationTags { get; set; } = [];
 }

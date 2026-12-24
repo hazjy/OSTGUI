@@ -614,6 +614,12 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    /// <summary>折叠范围勾选变化：ViewModel 已自动保存，这里让主窗口立即重排侧边栏。</summary>
+    private void NavigationFold_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.MainWindow is MainWindow mw) mw.ApplyNavigationFolding();
+    }
+
     /// <summary>
     /// API Key / Token 密码框：**失焦时与"上次已保存的内容"比对，有区别才刷新"上次更新"时间**。
     ///
