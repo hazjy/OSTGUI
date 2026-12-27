@@ -1,11 +1,11 @@
 # 界面与显示效果
 
 > 适用范围：修改窗口外壳、主题与显示效果、主页仪表盘、设置页布局与交互时。
-> 最近核对：2026-12-23，窗口与页面 XAML、代码后置、ViewModel、配置模型与主题辅助类。
+> 最近核对：2026-12-27，窗口与页面 XAML、代码后置、ViewModel、配置模型与主题辅助类。
 
 ## 窗口外壳与主题
 
-`MainWindow` 负责窗口外壳：左侧导航依次是主页、搜索入库、入库管理、修改器、联机、Denuvo、更多工具；「更多工具」是默认折叠的纯展开按钮（`NavigationViewItem`，`IsExpanded=false`、`SelectsOnInvoked=false`），`MenuItems` 默认没有子项，点击它只展开或收起，不切页也不占用导航选中强调色。`WindowConfig.FoldedNavigationTags` 保存用户选择收进该分组的页面 Tag，默认空列表即谁都不折叠，设置页「侧边栏宽度」下方提供搜索入库、入库管理、成就、修改器、联机、Denuvo、模拟器七个复选框；勾选后 `SettingsViewModel` 自动保存并调用 `MainWindow.ApplyNavigationFolding` 重排，全部取消时不创建分组，当前页被分组时恢复选中并按需展开。导航项每次由 `ApplyNavigationFolding` 创建全新 `NavigationViewItem` 实例，不跨 `MenuItems` 集合搬运已生成项，避免 WinUI 图标容器偶发绘制残缺。主页与底部入口不参与。底部是重启 Steam、设置和关于。主页快捷入口切到折叠子项时由 `HomePage.FindNavigationItem` 递归定位并展开父项。`GoToPage` 通过 `Frame.Navigate` 播放原生页面过渡并关闭返回栈；页面复用依赖各页 XAML 的 `NavigationCacheMode="Enabled"`，所以事件订阅必须按 `Loaded` / `Unloaded` 成对处理。窗口最小 800×560 逻辑像素，启动时按保存的还原态位置与大小恢复并夹到显示器工作区，关闭时保存；上次最大化则在 `Activate` 前通过 `Presenter.As<OverlappedPresenter>()` 恢复。
+`MainWindow` 负责窗口外壳：左侧导航依次是主页、搜索入库、入库管理、修改器、联机、Denuvo、更多工具；「更多工具」是默认折叠的纯展开按钮（`NavigationViewItem`，`IsExpanded=false`、`SelectsOnInvoked=false`），`MenuItems` 默认没有子项，点击它只展开或收起，不切页也不占用导航选中强调色。`WindowConfig.FoldedNavigationTags` 保存用户选择收进该分组的页面 Tag，默认空列表即谁都不折叠，设置页「侧边栏宽度」下方提供搜索入库、入库管理、成就、修改器、联机、Denuvo、模拟器七个复选框；勾选后 `SettingsViewModel` 自动保存并调用 `MainWindow.ApplyNavigationFolding` 重排，全部取消时不创建分组，当前页被分组时恢复选中并按需展开。导航项每次由 `ApplyNavigationFolding` 创建全新 `NavigationViewItem` 实例，不跨 `MenuItems` 集合搬运已生成项；图标统一经 `CreateNavigationIcon` 创建并显式设置 `FontSize=16`，与 NavigationViewItem 模板的 16 高图标框一致。不能依赖动态 `FontIcon` 的默认字号：默认字号更大，部分重排或主题切换后会按未缩放字形绘入小框，右侧笔画被裁切；底栏静态 XAML 图标不经过这条代码路径。动态项同时设置与原 XAML 相同的 AutomationId（`NavHome`、`NavSearch`、…、`NavMoreTools`），保持 UIA 脚本与辅助技术可定位。主页与底部入口不参与。底部是重启 Steam、设置和关于。主页快捷入口切到折叠子项时由 `HomePage.FindNavigationItem` 递归定位并展开父项。`GoToPage` 通过 `Frame.Navigate` 播放原生页面过渡并关闭返回栈；页面复用依赖各页 XAML 的 `NavigationCacheMode="Enabled"`，所以事件订阅必须按 `Loaded` / `Unloaded` 成对处理。窗口最小 800×560 逻辑像素，启动时按保存的还原态位置与大小恢复并夹到显示器工作区，关闭时保存；上次最大化则在 `Activate` 前通过 `Presenter.As<OverlappedPresenter>()` 恢复。
 
 应用主题来自 `Appearance.ThemeMode`（`light` / `dark` / `auto`，默认 `auto`），显示效果来自 `Appearance.BackdropMode`（`none` / `mica` / `acrylic`，默认 `acrylic`）。设置页的 `ThemeIndex`、`BackdropIndex` 分别映射到这些值，未识别值回落到 `auto`、`mica`。`ApplyThemeAndChrome` 写 `RootGrid.RequestedTheme`、更新 `ThemeColorHelper` 和标题栏按钮颜色，库页已加载时刷新一次，让依赖主题的转换器重新取值。
 

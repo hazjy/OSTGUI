@@ -225,20 +225,31 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
 
     private bool _suppressNavigationSelection;
 
-    private readonly record struct NavEntry(string Tag, string Label, string Glyph);
+    private readonly record struct NavEntry(string Tag, string Label, string Glyph, string AutomationId);
     private static readonly NavEntry[] FoldableNavEntries =
     [
-        new("search", "搜索入库", "\uE721"),
-        new("library", "入库管理", "\uE8F1"),
-        new("achievement", "成就", "\uE7C1"),
-        new("trainer", "修改器", "\uE90F"),
-        new("online", "联机", "\uE774"),
-        new("denuvo", "Denuvo", "\uEA18"),
-        new("nosteam", "模拟器", "\uEA86"),
+        new("search", "搜索入库", "\uE721", "NavSearch"),
+        new("library", "入库管理", "\uE8F1", "NavLibrary"),
+        new("achievement", "成就", "\uE7C1", "NavAchievement"),
+        new("trainer", "修改器", "\uE90F", "NavTrainer"),
+        new("online", "联机", "\uE774", "NavOnline"),
+        new("denuvo", "Denuvo", "\uEA18", "NavDenuvo"),
+        new("nosteam", "模拟器", "\uEA86", "NavNoSteam"),
     ];
 
-    private static NavigationViewItem CreateNavigationItem(string tag, string label, string glyph) =>
-        new() { Tag = tag, Content = label, Icon = new FontIcon { Glyph = glyph } };
+    // NavigationViewItem 模板把图标放进高度 16 的 Viewbox；动态创建的 FontIcon 必须显式定到
+    // 同一字号，不能依赖控件默认字号（默认更大，部分重排/主题切换后字形按未缩放尺寸绘进
+    // 小框，右侧笔画被裁掉；底栏静态 XAML 图标不受影响）。
+    private static FontIcon CreateNavigationIcon(string glyph) =>
+        new() { Glyph = glyph, FontSize = 16 };
+
+    // AutomationId 沿用原先 XAML 的名称，现有 UIA 脚本与读屏路径依赖这些标识。
+    private static NavigationViewItem CreateNavigationItem(string tag, string label, string glyph, string automationId)
+    {
+        var item = new NavigationViewItem { Tag = tag, Content = label, Icon = CreateNavigationIcon(glyph) };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(item, automationId);
+        return item;
+    }
 
     /// <summary>
     /// 按配置重建导航：常用页在顶层，「更多工具」分组只是展开按钮。
@@ -255,22 +266,18 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window
         try
         {
             MainNavView.MenuItems.Clear();
-            MainNavView.MenuItems.Add(CreateNavigationItem("home", "主页", "\uE80F"));
+            MainNavView.MenuItems.Add(CreateNavigationItem("home", "主页", "\uE80F", "NavHome"));
 
             NavigationViewItem? moreTools = null;
             // 设置页在底部菜单，不随主菜单重建；它自己也会改折叠范围，必须恢复选中。
             NavigationViewItem? restoredSelection = selectedTag == "settings" ? NavSettings : null;
             foreach (var entry in FoldableNavEntries)
             {
-                var item = CreateNavigationItem(entry.Tag, entry.Label, entry.Glyph);
+                var item = CreateNavigationItem(entry.Tag, entry.Label, entry.Glyph, entry.AutomationId);
                 if (folded.Contains(entry.Tag))
                 {
-                    moreTools ??= new NavigationViewItem
-                    {
-                        Content = "更多工具",
-                        Icon = new FontIcon { Glyph = "\uE712" },
-                        SelectsOnInvoked = false,
-                    };
+                    moreTools ??= CreateNavigationItem("more", "更多工具", "\uE712", "NavMoreTools");
+                    moreTools.SelectsOnInvoked = false;
                     moreTools.MenuItems.Add(item);
                 }
                 else
