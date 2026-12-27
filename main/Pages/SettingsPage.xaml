@@ -95,7 +95,7 @@
                         </Grid.ColumnDefinitions>
                         <Border Width="30" Height="30" CornerRadius="6"
                                 Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                            <FontIcon Glyph="&#xE713;" FontSize="15"
+                            <FontIcon Glyph="&#xE9E9;" FontSize="15"
                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Border>
                         <TextBlock Grid.Column="1" Text="常规" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
