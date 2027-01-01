@@ -1,7 +1,7 @@
 # 开发与验证
 
 > 适用范围：搭建环境、日常构建、发布前验收、排查测试失败。
-> 最近核对：2026-12-23，`build-jit.bat`、`build-aot.bat`、`App.OnLaunched` 自检入口与项目文件。
+> 最近核对：2027-01-02，`build-jit.bat`、`build-aot.bat`、`App.OnLaunched` 自检入口、项目文件与打包发布规则。
 
 ## 环境
 
@@ -10,6 +10,8 @@
 - 需要可用的 Steam 安装目录和 ZSteamTool 内核才能做端到端人工验证；纯逻辑自检不需要启动 Steam。
 
 构建脚本会自动探测本机 Visual Studio 的 MSBuild。日常迭代不要用 `dotnet build` 代替专用脚本：WinUI XAML、Native AOT 和宿主发布有独立的参数与顺序要求。
+
+构建与打包的常见反例见工作区 `Doc/开发经验.md` 第四节。
 
 ## 日常构建（Debug / JIT）
 
@@ -57,6 +59,14 @@ Write-Output $LASTEXITCODE
 - `OstFileService`：`.ost` 文件解析与校验。
 
 新增或修改纯逻辑时，应同时补 `SelfCheck` 用例，并验证断言确实会失败；脱离自检的行为（网络、线程、文件系统和 WinUI）不要伪装成纯逻辑测试。
+
+## 打包与发布
+
+- 中间迭代不打包；本地直接运行 Debug 构建产物或 AOT 发布目录验证，只在交付验证或正式发布时生成发布包。发布包目录只保留最新一份。
+- 只从 `.build\OSTGUI\publish-aot\` 打包为 `发布包\OSTGUI-v<版本>.zip`，不使用 Debug 产物。发布包必须自包含，不能依赖目标机器安装 .NET 运行时；整份发布目录都要进包，不能只拷主程序，漏掉 XBF、PRI、宿主或运行库会导致启动、页面或联机失败。
+- 正式发布前先与用户确认版本号，并同步 `main\OSTGUI.csproj` 的 `Version`、`AssemblyVersion` 与 `FileVersion`。Release 标题只写 `v<版本>`，面向用户的说明放 Release 正文，不放进安装包。
+- 创建或上传 Release 后，接口短时间可能显示 0 个附件，不要据删除重建。用 Release 附件的 `digest`（SHA-256）与本地 `Get-FileHash` 结果比对，确认上传完成。
+- 临时测试包与临时文件统一放工作区根 `临时文件\`，不提交进仓库。
 
 ## 手工验证
 
